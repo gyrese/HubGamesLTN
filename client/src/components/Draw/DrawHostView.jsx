@@ -4,7 +4,8 @@ import { socket } from '../../socket';
 import { QRCodeSVG } from 'qrcode.react';
 import confetti from 'canvas-confetti';
 import { playCountdownSound, playTickSound, playSuccessSound, playFailSound, playWinnerSound } from '../../utils/audio';
-import { renderStroke, renderAction, createSurface } from './drawEngine';
+import { renderStroke, renderAction, createSurface, canvasPixelRatio } from './drawEngine';
+import WordMask from './WordMask';
 import './DrawStyles.css';
 
 // ─── Session hôte (persistance + reconnexion, pattern GeoTrackr) ───
@@ -35,7 +36,7 @@ function DrawHostView() {
     const [wordLength, setWordLength] = useState(0);
     const [revealedWord, setRevealedWord] = useState(null);
     const [timer, setTimer] = useState(0);
-    const [roundStartTime, setRoundStartTime] = useState(null);
+    const [, setRoundStartTime] = useState(null);
     const [guessedPlayers, setGuessedPlayers] = useState(new Set());
     const [guessFeed, setGuessFeed] = useState([]);
     const [roundResults, setRoundResults] = useState([]);
@@ -47,6 +48,31 @@ function DrawHostView() {
 
     const [countdownVal, setCountdownVal] = useState(0);
     const [drawerLeftWarning, setDrawerLeftWarning] = useState(false);
+    const [wordMask, setWordMask] = useState('');
+    const [roundDuration, setRoundDuration] = useState(90);
+    const [roundEndInfo, setRoundEndInfo] = useState(null);
+    const [drawerAway, setDrawerAway] = useState('');
+    const nextRoundAtRef = useRef(null);
+    const [kickArmed, setKickArmed] = useState(null);
+    const [hostError, setHostError] = useState('');
+    // Télécommande (téléphone du barman) : lien secret affiché à la demande.
+    const [remoteToken, setRemoteToken] = useState('');
+    const [showRemote, setShowRemote] = useState(false);
+    // Serveur injoignable pendant la création : on le dit au lieu de tourner sans fin.
+    const [serverDown, setServerDown] = useState(false);
+    useEffect(() => {
+        if (gameState !== 'CREATING') return;
+        const t = setTimeout(() => setServerDown(true), 5000);
+        const onConnect = () => setServerDown(false);
+        const onError = () => setServerDown(true);
+        socket.on('connect', onConnect);
+        socket.on('connect_error', onError);
+        return () => {
+            clearTimeout(t);
+            socket.off('connect', onConnect);
+            socket.off('connect_error', onError);
+        };
+    }, [gameState]); // id du joueur dont l'expulsion attend confirmation
 
     const canvasRef = useRef(null);
     const canvasContextRef = useRef(null);
@@ -71,31 +97,54 @@ function DrawHostView() {
             roomCodeRef.current = response.roomCode;
             setRoomCode(response.roomCode);
             if (response.settings) setSettings(prev => ({ ...prev, ...response.settings }));
+            if (response.remoteToken) setRemoteToken(response.remoteToken);
             setPlayers(response.players || []);
             setCurrentRound(response.currentRound || 0);
             setTotalRounds(response.totalRounds || 0);
             writeHostSession(response.roomCode);
 
+            if (response.timePerRound) setRoundDuration(response.timePerRound);
+            setCurrentDrawerId(response.currentDrawerId);
+            setDrawerName(response.drawerName || '');
+            setWordCategory(response.wordCategory || '');
+            setWordLength(response.wordLength || 0);
+            setWordMask(response.wordMask || '');
+
             if (response.gameState === 'PLAYING') {
-                setCurrentDrawerId(response.currentDrawerId);
-                setDrawerName(response.drawerName || '');
-                setWordCategory(response.wordCategory || '');
-                setWordLength(response.wordLength || 0);
                 setRoundStartTime(response.roundStartTime);
+                setGuessedPlayers(new Set(response.guessedIds || []));
                 strokesHistoryRef.current = response.canvasHistory || [];
+                drawnStrokeIdsRef.current = new Set((response.canvasHistory || []).map(a => a.id).filter(Boolean));
                 setGameState('PLAYING'); // déclenche le redraw du canvas depuis l'historique
                 if (response.roundStartTime && response.timePerRound) {
                     startTimer(response.timePerRound, response.roundStartTime);
                 }
+            } else if (response.gameState === 'ROUND_END' && response.roundEnd) {
+                applyRoundEnd({ ...response.roundEnd, nextRoundAt: response.nextRoundAt }, { silent: true });
+                setGameState('ROUND_END');
+            } else if (response.gameState === 'GAME_END' && response.gameOver) {
+                setFinalResults(response.gameOver.results || []);
+                setAwards(response.gameOver.awards || []);
+                setGameState('GAME_END');
             } else {
-                setGameState(response.gameState === 'GAME_END' ? 'GAME_END' : 'LOBBY');
+                setGameState('LOBBY');
             }
         };
 
         const createFreshRoom = () => {
             socket.emit('draw-create-room', { settings }, (response) => {
                 if (response.roomCode) {
+                    // Nouveau salon : rien de l'ancien ne doit rester à l'écran
+                    // (joueurs fantômes → « Lancer » actif mais refusé par le serveur).
+                    setPlayers([]);
+                    setCurrentRound(0);
+                    setTotalRounds(0);
+                    setFinalResults([]);
+                    setAwards([]);
+                    setRoundEndInfo(null);
+                    if (timerRef.current) clearInterval(timerRef.current);
                     setRoomCode(response.roomCode);
+                    setRemoteToken(response.remoteToken || '');
                     roomCodeRef.current = response.roomCode;
                     setGameState('LOBBY');
                     writeHostSession(response.roomCode);
@@ -204,7 +253,7 @@ function DrawHostView() {
         const handlePlayerJoined = (list) => setPlayers(list);
         const handlePlayerLeft = (list) => setPlayers(list);
 
-        const handleGameStarted = (data) => {
+        const handleRoundStart = (data) => {
             setGameState('PLAYING');
             setCurrentRound(data.round);
             setTotalRounds(data.totalRounds);
@@ -212,40 +261,34 @@ function DrawHostView() {
             setDrawerName(data.drawerName);
             setWordCategory(data.wordCategory);
             setWordLength(data.wordLength);
+            setWordMask(data.wordMask || '');
             setRoundStartTime(data.roundStartTime);
+            setRoundDuration(data.timePerRound);
             setTimer(data.timePerRound);
             setGuessedPlayers(new Set());
             setGuessFeed([]);
             setDrawerLeftWarning(false);
+            setDrawerAway('');
+            setRoundEndInfo(null);
+            nextRoundAtRef.current = null;
             clearCanvas(true);
-            
+
             const elapsed = Date.now() - data.roundStartTime;
             if (elapsed < 3000) {
                 triggerRoundCountdown();
             }
             startTimer(data.timePerRound, data.roundStartTime);
         };
-
-        const handleNextRound = (data) => {
-            setGameState('PLAYING');
-            setCurrentRound(data.round);
-            setTotalRounds(data.totalRounds);
-            setCurrentDrawerId(data.drawerId);
-            setDrawerName(data.drawerName);
-            setWordCategory(data.wordCategory);
-            setWordLength(data.wordLength);
-            setRoundStartTime(data.roundStartTime);
-            setTimer(data.timePerRound);
-            setGuessedPlayers(new Set());
-            setGuessFeed([]);
-            setDrawerLeftWarning(false);
-            clearCanvas(true);
-            
-            const elapsed = Date.now() - data.roundStartTime;
-            if (elapsed < 3000) {
-                triggerRoundCountdown();
-            }
-            startTimer(data.timePerRound, data.roundStartTime);
+        const handleGameStarted = handleRoundStart;
+        const handleNextRound = handleRoundStart;
+        const handleHint = (data) => { if (data?.wordMask) setWordMask(data.wordMask); };
+        const handleDrawerAway = (data) => {
+            setDrawerAway(data?.drawerName || 'Le dessinateur');
+            setGuessFeed(prev => [{ type: 'away', playerName: data?.drawerName, id: Date.now() + Math.random() }, ...prev]);
+        };
+        const handleDrawerBack = (data) => {
+            setDrawerAway('');
+            setGuessFeed(prev => [{ type: 'back', playerName: data?.drawerName, id: Date.now() + Math.random() }, ...prev]);
         };
 
         const handleStroke = (stroke) => {
@@ -257,59 +300,28 @@ function DrawHostView() {
         const handleClear = () => clearCanvas(true);
 
         const handleUndoStroke = () => {
-            strokesHistoryRef.current.pop();
+            const removed = strokesHistoryRef.current.pop();
+            if (removed?.id) drawnStrokeIdsRef.current.delete(removed.id);
             redrawAll();
         };
 
         const handlePlayerGuessed = (data) => {
             setGuessedPlayers(prev => new Set([...prev, data.playerId]));
-            setGuessFeed(prev => [{ type: 'correct', playerName: data.playerName, rank: data.rank, points: data.points, id: Date.now() }, ...prev]);
+            setGuessFeed(prev => [{ type: 'correct', playerName: data.playerName, rank: data.rank, points: data.points, id: Date.now() + Math.random() }, ...prev]);
             // Scores à jour → le classement live ne reste plus figé à 0
             if (data.players) setPlayers(data.players);
         };
         const handleCloseGuess = (data) => {
-            setGuessFeed(prev => [{ type: 'close', playerName: data.playerName, id: Date.now() }, ...prev]);
+            setGuessFeed(prev => [{ type: 'close', playerName: data.playerName, id: Date.now() + Math.random() }, ...prev]);
         };
         const handleIncorrectGuess = (data) => {
-            setGuessFeed(prev => [{ type: 'incorrect', playerName: data.playerName, guess: data.guess, id: Date.now() }, ...prev]);
+            setGuessFeed(prev => [{ type: 'incorrect', playerName: data.playerName, guess: data.guess, id: Date.now() + Math.random() }, ...prev]);
         };
-        const handleAllGuessed = () => endRound();
 
         const handleRoundEnded = (data) => {
-            setGameState('ROUND_END');
-            setRevealedWord(data.word);
-            setRoundResults(data.results);
             if (timerRef.current) clearInterval(timerRef.current);
-
-            // Reporter les scores de la manche dans la liste des joueurs (classement live)
-            if (Array.isArray(data.results)) {
-                setPlayers(prev => prev.map(pl => {
-                    const r = data.results.find(x => x.id === pl.id);
-                    return r ? { ...pl, score: r.score } : pl;
-                }));
-            }
-            
-            if (data.drawerLeft) {
-                setDrawerLeftWarning(true);
-                playFailSound();
-            } else {
-                setDrawerLeftWarning(false);
-                const anyoneGuessed = data.results.some(p => !p.wasDrawer && p.guessedThisRound);
-                if (anyoneGuessed) {
-                    playSuccessSound();
-                    triggerConfetti();
-                } else {
-                    playFailSound();
-                }
-            }
-
-            setNextRoundCountdown(8);
-            countdownRef.current = setInterval(() => {
-                setNextRoundCountdown(prev => {
-                    if (prev <= 1) { clearInterval(countdownRef.current); nextRound(); return 0; }
-                    return prev - 1;
-                });
-            }, 1000);
+            applyRoundEnd(data);
+            setGameState('ROUND_END');
         };
 
         const handleGameOver = (data) => {
@@ -324,6 +336,7 @@ function DrawHostView() {
         const handleWordSkipped = (data) => {
             setWordCategory(data.wordCategory);
             setWordLength(data.wordLength);
+            setWordMask(data.wordMask || '');
             clearCanvas(true);
             if (data.players) setPlayers(data.players);
             if (data.drawerName) {
@@ -331,11 +344,32 @@ function DrawHostView() {
                     type: 'skip',
                     playerName: data.drawerName,
                     penalty: data.penalty || 40,
-                    id: Date.now()
+                    id: Date.now() + Math.random()
                 }, ...prev]);
             }
         };
-        const handleGameRestarted = () => { setGameState('LOBBY'); setCurrentRound(0); setGuessedPlayers(new Set()); setGuessFeed([]); };
+        // Réglages changés depuis la télécommande : on aligne l'écran.
+        // N'écrase l'état que si une valeur diffère, sinon l'écho relancerait l'envoi.
+        const handleSettingsUpdated = (data) => {
+            if (!data) return;
+            setSettings(prev => {
+                const next = {
+                    roundsPerPlayer: data.roundsPerPlayer ?? prev.roundsPerPlayer,
+                    timePerRound: data.timePerRound ?? prev.timePerRound,
+                    categories: Array.isArray(data.categories) && data.categories.length ? data.categories : prev.categories,
+                };
+                return JSON.stringify(next) === JSON.stringify(prev) ? prev : next;
+            });
+        };
+        const handleGameRestarted = () => {
+            setGameState('LOBBY');
+            setCurrentRound(0);
+            setGuessedPlayers(new Set());
+            setGuessFeed([]);
+            setRoundEndInfo(null);
+            setFinalResults([]);
+            setAwards([]);
+        };
 
         socket.on('draw-player-joined', handlePlayerJoined);
         socket.on('draw-player-left', handlePlayerLeft);
@@ -348,11 +382,14 @@ function DrawHostView() {
         socket.on('draw-player-guessed', handlePlayerGuessed);
         socket.on('draw-close-guess', handleCloseGuess);
         socket.on('draw-incorrect-guess', handleIncorrectGuess);
-        socket.on('draw-all-guessed', handleAllGuessed);
+        socket.on('draw-hint', handleHint);
+        socket.on('draw-drawer-away', handleDrawerAway);
+        socket.on('draw-drawer-back', handleDrawerBack);
         socket.on('draw-round-ended', handleRoundEnded);
         socket.on('draw-game-over', handleGameOver);
         socket.on('draw-word-skipped', handleWordSkipped);
         socket.on('draw-game-restarted', handleGameRestarted);
+        socket.on('draw-settings-updated', handleSettingsUpdated);
 
         return () => {
             socket.off('draw-player-joined', handlePlayerJoined);
@@ -366,20 +403,79 @@ function DrawHostView() {
             socket.off('draw-player-guessed', handlePlayerGuessed);
             socket.off('draw-close-guess', handleCloseGuess);
             socket.off('draw-incorrect-guess', handleIncorrectGuess);
-            socket.off('draw-all-guessed', handleAllGuessed);
+            socket.off('draw-hint', handleHint);
+            socket.off('draw-drawer-away', handleDrawerAway);
+            socket.off('draw-drawer-back', handleDrawerBack);
             socket.off('draw-round-ended', handleRoundEnded);
             socket.off('draw-game-over', handleGameOver);
             socket.off('draw-word-skipped', handleWordSkipped);
             socket.off('draw-game-restarted', handleGameRestarted);
+            socket.off('draw-settings-updated', handleSettingsUpdated);
         };
     }, [roomCode]);
+
+    // Échap ferme la fenêtre du QR de télécommande
+    useEffect(() => {
+        if (!showRemote) return;
+        const onKey = (e) => { if (e.key === 'Escape') setShowRemote(false); };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [showRemote]);
+
+    // Réglages modifiés sur la TV → serveur (la télécommande reste synchronisée).
+    const settingsKey = JSON.stringify(settings);
+    useEffect(() => {
+        if (gameState !== 'LOBBY' || !roomCode) return;
+        socket.emit('draw-update-settings', { roomCode, settings });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [settingsKey, gameState, roomCode]);
+
+    // Fin de manche : le serveur fixe l'heure de la manche suivante, on l'affiche.
+    const applyRoundEnd = (data, { silent = false } = {}) => {
+        setRevealedWord(data.word);
+        setRoundResults(data.results || []);
+        setRoundEndInfo(data);
+        setDrawerAway('');
+        nextRoundAtRef.current = data.nextRoundAt || null;
+        setNextRoundCountdown(data.nextRoundAt ? Math.max(0, Math.ceil((data.nextRoundAt - Date.now()) / 1000)) : 0);
+
+        if (Array.isArray(data.results)) {
+            setPlayers(prev => prev.map(pl => {
+                const r = data.results.find(x => x.id === pl.id);
+                return r ? { ...pl, score: r.score } : pl;
+            }));
+        }
+
+        setDrawerLeftWarning(!!data.drawerLeft);
+        if (silent) return;
+        if (data.drawerLeft) {
+            playFailSound();
+        } else if ((data.results || []).some(p => !p.wasDrawer && p.guessedThisRound)) {
+            playSuccessSound();
+            triggerConfetti();
+        } else {
+            playFailSound();
+        }
+    };
+
+    useEffect(() => {
+        if (gameState !== 'ROUND_END') return;
+        const id = setInterval(() => {
+            const at = nextRoundAtRef.current;
+            setNextRoundCountdown(at ? Math.max(0, Math.ceil((at - Date.now()) / 1000)) : 0);
+        }, 250);
+        return () => clearInterval(id);
+    }, [gameState]);
 
     useEffect(() => {
         if (!canvasRef.current || gameState !== 'PLAYING') return;
         const canvas = canvasRef.current;
 
-        const initCanvas = (w, h) => {
-            if (w < 10 || h < 10) return;
+        const initCanvas = (cssW, cssH) => {
+            if (cssW < 10 || cssH < 10) return false;
+            const dpr = canvasPixelRatio();
+            const w = Math.round(cssW * dpr), h = Math.round(cssH * dpr);
+            if (canvasContextRef.current && canvas.width === w && canvas.height === h) return false;
             canvas.width = w;
             canvas.height = h;
             const ctx = canvas.getContext('2d');
@@ -391,12 +487,12 @@ function DrawHostView() {
             // La surface de base suit la taille du canvas visible ; l'appelant
             // rejoue l'historique dessus juste après (redrawAll).
             baseRef.current = createSurface(canvas.width, canvas.height);
+            return true;
         };
 
         const ro = new ResizeObserver(entries => {
             for (const e of entries) {
-                initCanvas(e.contentRect.width, e.contentRect.height);
-                redrawAll();
+                if (initCanvas(e.contentRect.width, e.contentRect.height)) redrawAll();
             }
         });
         ro.observe(canvas);
@@ -408,7 +504,11 @@ function DrawHostView() {
             redrawAll();
         });
 
-        return () => ro.disconnect();
+        return () => {
+            ro.disconnect();
+            // Le canvas est démonté hors PLAYING : on repartira d'un contexte neuf.
+            canvasContextRef.current = null;
+        };
     }, [gameState]);
 
     const startTimer = (duration, startTime) => {
@@ -425,10 +525,7 @@ function DrawHostView() {
                 playTickSound();
             }
 
-            if (remaining <= 0) { 
-                clearInterval(timerRef.current); 
-                endRound(); 
-            }
+            if (remaining <= 0) clearInterval(timerRef.current);
         };
         update();
         timerRef.current = setInterval(update, 1000);
@@ -522,15 +619,35 @@ function DrawHostView() {
     };
 
     const startGame = () => {
-        if (players.length < 2) return;
+        if (players.filter(p => !p.disconnected).length < 2) return;
+        setHostError('');
         socket.emit('draw-start-game', { roomCode, settings }, (response) => {
-            if (response.error) console.error('[DRAW] Start game error:', response.error);
+            if (response?.error) {
+                console.error('[DRAW] Start game error:', response.error);
+                setHostError(response.error);
+            }
         });
     };
 
-    const endRound = () => socket.emit('draw-end-round', { roomCode }, (r) => { if (r.error) console.error(r.error); });
-    const nextRound = () => socket.emit('draw-next-round', { roomCode }, (r) => { if (r.error) console.error(r.error); });
-    const restartGame = () => socket.emit('draw-restart-game', { roomCode }, (r) => { if (r.success) setGameState('LOBBY'); });
+    const endRound = () => socket.emit('draw-end-round', { roomCode }, (r) => { if (r?.error) console.error(r.error); });
+    const nextRound = () => socket.emit('draw-next-round', { roomCode }, (r) => { if (r?.error) console.error(r.error); });
+    const restartGame = () => socket.emit('draw-restart-game', { roomCode }, (r) => {
+        if (r?.success) {
+            setGameState('LOBBY');
+            if (r.players) setPlayers(r.players);
+        }
+    });
+
+    // Expulsion en deux temps : un clic arme, le second confirme.
+    const kickPlayer = (playerId) => {
+        if (kickArmed !== playerId) {
+            setKickArmed(playerId);
+            setTimeout(() => setKickArmed(k => (k === playerId ? null : k)), 3000);
+            return;
+        }
+        setKickArmed(null);
+        socket.emit('draw-kick-player', { roomCode, playerId }, () => {});
+    };
 
     const CATEGORY_LABELS = {
         actions: '🏃 Actions', animals: '🐾 Animaux', celebrities: '⭐ Célébrités',
@@ -551,7 +668,7 @@ function DrawHostView() {
     };
 
     const getSortedPlayers = () => [...players].sort((a, b) => b.score - a.score);
-    const timerPct = settings.timePerRound > 0 ? (timer / settings.timePerRound) * 100 : 0;
+    const timerPct = roundDuration > 0 ? (timer / roundDuration) * 100 : 0;
     const timerClass = timer <= 10 ? 'timer-danger' : timer <= 30 ? 'timer-warning' : '';
     const timerFill = timer <= 10 ? 'dr-timer-low' : timer <= 30 ? 'dr-timer-mid' : 'dr-timer-ok';
 
@@ -562,6 +679,7 @@ function DrawHostView() {
     };
 
     const joinUrl = `${window.location.origin}/draw/play/${roomCode}`;
+    const remoteUrl = remoteToken ? `${window.location.origin}/draw/remote/${roomCode}?t=${encodeURIComponent(remoteToken)}` : '';
 
     // ── CREATING ──────────────────────────────────────────────────────
     if (gameState === 'CREATING') {
@@ -575,156 +693,205 @@ function DrawHostView() {
                     </div>
                     <div className="flex items-center gap-2 dr-eyebrow">
                         <span className="material-symbols-outlined text-base animate-spin" style={{ animationDuration: '1.5s' }}>progress_activity</span>
-                        Création du salon…
+                        {serverDown ? 'Connexion au serveur…' : 'Création du salon…'}
                     </div>
+                    {serverDown && (
+                        <div className="dr-card-2 p-4 max-w-sm flex flex-col items-center gap-3 dr-pop"
+                            style={{ borderColor: 'rgba(251,85,112,0.45)', background: 'rgba(251,85,112,0.08)' }}>
+                            <p className="text-sm text-[color:var(--dr-text)]">
+                                Le serveur de jeu ne répond pas. Vérifie qu'il est démarré ; la connexion reprendra toute seule dès qu'il sera là.
+                            </p>
+                            <button onClick={() => window.location.reload()} className="dr-btn dr-btn-ghost text-xs py-2 px-4">
+                                <span className="material-symbols-outlined text-base">refresh</span> Réessayer
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
         );
     }
 
     // ── LOBBY ─────────────────────────────────────────────────────────
+    // Écran TV : tout tient dans la hauteur de l'écran (pas de défilement).
+    // Les tailles suivent la hauteur (vh) pour rester lisibles de loin sur une TV 1080p.
     if (gameState === 'LOBBY') {
+        const allThemes = settings.categories.includes('all');
+        const totalRounds = players.length * settings.roundsPerPlayer;
+        const estMinutes = Math.max(1, Math.ceil(totalRounds * (settings.timePerRound + 12) / 60));
+        const canStart = players.length >= 2;
+        const host = window.location.host;
         return (
-            <div className="dr-app min-h-dvh flex flex-col p-5 relative overflow-y-auto overflow-x-hidden">
-                <span className="dr-orb dr-orb-v" /><span className="dr-orb dr-orb-m" /><span className="dr-orb dr-orb-c" />
+            <div className="dr-app dr-lobby min-h-dvh md:h-dvh flex flex-col overflow-y-auto md:overflow-hidden">
+                <span className="dr-orb dr-orb-v" /><span className="dr-orb dr-orb-m" />
 
-                {/* Header */}
-                <div className="flex items-center justify-between mb-6 max-w-5xl w-full mx-auto">
+                {/* En-tête */}
+                <header className="flex items-center justify-between shrink-0">
                     <button onClick={() => { clearHostSession(); navigate('/draw'); }} className="dr-btn dr-btn-ghost py-2 px-3 text-xs">
                         <span className="material-symbols-outlined text-base">arrow_back</span> Retour
                     </button>
-                    <div className="dr-logo text-xl">
-                        <span className="dr-logo-mark w-9 h-9"><span className="material-symbols-outlined text-lg">stylus_note</span></span>
-                        DRAW <span className="accent dr-grad-text">ME</span>
+                    <div className="dr-logo dr-lobby-logo">
+                        <span className="dr-logo-mark"><span className="material-symbols-outlined">stylus_note</span></span>
+                        DRAW <span className="accent">ME</span>
                     </div>
-                    <div className="w-[92px]" />
-                </div>
-
-                <div className="w-full max-w-5xl mx-auto flex flex-col gap-5 dr-fade-up">
-                    {/* Split-screen: Code + QR vs Players */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        {/* Code + QR (Left panel) */}
-                        <div className="dr-card dr-card-glow p-7 flex flex-col items-center justify-center text-center gap-5">
-                            <div className="w-full">
-                                <div className="dr-eyebrow mb-2">Code du salon</div>
-                                <div className="dr-mono text-7xl font-bold dr-grad-text tracking-[0.1em] leading-none mb-4 select-all">
-                                    {roomCode}
-                                </div>
-                                <button onClick={copyCode} className="dr-btn dr-btn-ghost text-xs py-2 px-4 mx-auto">
-                                    <span className="material-symbols-outlined text-base">{copied ? 'check' : 'content_copy'}</span>
-                                    {copied ? 'Copié !' : 'Copier le code'}
-                                </button>
-                            </div>
-                            <div className="rounded-2xl p-3 bg-white" style={{ boxShadow: 'var(--dr-glow-v)' }}>
-                                <QRCodeSVG value={joinUrl} size={140} bgColor="#ffffff" fgColor="#08080F" />
-                            </div>
-                            <div className="text-xs text-[color:var(--dr-muted)] flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-sm">qr_code_scanner</span>
-                                Scanne pour rejoindre sur mobile
-                            </div>
+                    <div className="flex items-center gap-2">
+                        <div className="dr-lobby-count" aria-live="polite">
+                            <span className={`dr-live-dot ${players.length > 0 ? 'on' : ''}`} />
+                            {players.length} {players.length > 1 ? 'joueurs' : 'joueur'}
                         </div>
+                        {remoteUrl && (
+                            <button onClick={() => setShowRemote(true)} className="dr-btn dr-btn-ghost py-2 px-3 text-xs" title="Piloter la partie depuis un téléphone">
+                                <span className="material-symbols-outlined text-base">settings_remote</span>
+                                <span className="hidden sm:inline">Télécommande</span>
+                            </button>
+                        )}
+                    </div>
+                </header>
 
-                        {/* Players (Right panel) */}
-                        <div className="dr-card p-6 flex flex-col">
-                            <div className="flex items-center justify-between mb-4 pb-3 border-b border-[color:var(--dr-line)]">
-                                <h2 className="dr-h text-base">Les artistes <span className="dr-grad-text">{players.length}</span></h2>
-                                <span className="material-symbols-outlined text-xl text-[color:var(--dr-violet-lt)]">groups</span>
+                {showRemote && remoteUrl && (
+                    <div className="dr-modal-backdrop" onClick={() => setShowRemote(false)} role="presentation">
+                        <div className="dr-modal dr-pop" role="dialog" aria-modal="true" aria-labelledby="dr-remote-title" onClick={e => e.stopPropagation()}>
+                            <h2 id="dr-remote-title" className="dr-h dr-panel-title">Télécommande</h2>
+                            <p className="text-sm text-[color:var(--dr-muted)] max-w-[34ch]">
+                                Scanne avec le téléphone de l'animateur pour régler et lancer la partie sans toucher la TV.
+                            </p>
+                            <div className="dr-qr" style={{ width: 'min(100%, 40vh)' }}>
+                                <QRCodeSVG value={remoteUrl} size={512} bgColor="#ffffff" fgColor="#08080F" style={{ width: '100%', height: '100%' }} />
+                            </div>
+                            <p className="text-xs text-[color:var(--dr-dim)] flex items-center gap-1.5">
+                                <span className="material-symbols-outlined text-sm">lock</span>
+                                Ne le laisse pas affiché : ce QR donne le contrôle de la partie.
+                            </p>
+                            <button autoFocus onClick={() => setShowRemote(false)} className="dr-btn dr-btn-ghost w-full">Fermer</button>
+                        </div>
+                    </div>
+                )}
+
+                <main className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.3fr)] dr-lobby-gap">
+                    {/* Rejoindre : QR + code, lisibles depuis le fond du bar */}
+                    <section className="dr-card dr-join flex flex-col items-center justify-center text-center min-h-0">
+                        <h1 className="dr-h dr-join-title">Scanne pour jouer</h1>
+                        <div className="dr-qr">
+                            <QRCodeSVG value={joinUrl} size={512} bgColor="#ffffff" fgColor="#08080F" style={{ width: '100%', height: '100%' }} />
+                        </div>
+                        <p className="dr-join-or">ou va sur <span className="dr-mono text-[color:var(--dr-text)]">{host}</span> avec le code</p>
+                        <button onClick={copyCode} className="dr-code" title="Copier le code" aria-label={`Code du salon ${roomCode}, cliquer pour copier`}>
+                            {roomCode.split('').map((c, i) => <span key={i} className="dr-code-cell dr-mono">{c}</span>)}
+                        </button>
+                        <span className={`dr-copied ${copied ? 'show' : ''}`} aria-live="polite">
+                            <span className="material-symbols-outlined text-sm">check</span> Code copié
+                        </span>
+                    </section>
+
+                    <div className="flex flex-col min-h-0 dr-lobby-gap">
+                        {/* Joueurs */}
+                        <section className="dr-card flex-1 min-h-[220px] md:min-h-0 flex flex-col dr-panel">
+                            <div className="flex items-baseline justify-between shrink-0 mb-3">
+                                <h2 className="dr-h dr-panel-title">Les artistes</h2>
+                                <span className="text-sm text-[color:var(--dr-muted)]">
+                                    {canStart ? 'Prêts à dessiner' : `Encore ${2 - players.length} pour lancer`}
+                                </span>
                             </div>
                             {players.length === 0 ? (
-                                <div className="flex-1 flex flex-col items-center justify-center py-10 gap-2">
-                                    <span className="material-symbols-outlined text-4xl text-[color:var(--dr-dim)]">person_add</span>
-                                    <p className="text-sm text-[color:var(--dr-muted)]">En attente de joueurs…</p>
-                                </div>
+                                <ol className="dr-steps flex-1 min-h-0">
+                                    <li><span className="dr-step-n">1</span>Scanne le QR code avec ton téléphone</li>
+                                    <li><span className="dr-step-n">2</span>Choisis ton pseudo et ton avatar</li>
+                                    <li><span className="dr-step-n">3</span>Chacun dessine à son tour, les autres devinent</li>
+                                </ol>
                             ) : (
-                                <div className="dr-scroll grid grid-cols-3 sm:grid-cols-4 gap-2.5 overflow-y-auto max-h-[280px] p-1">
+                                <ul className="dr-scroll dr-roster flex-1 min-h-0 overflow-y-auto">
                                     {players.map((p, i) => (
-                                        <div key={p.id} className="dr-card-2 flex flex-col items-center gap-1.5 p-2.5 dr-pop" style={{ animationDelay: `${i * 50}ms` }}>
-                                            <div className="w-12 h-12 dr-ava">
+                                        <li key={p.id} className="dr-roster-item group dr-pop" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
+                                            <div className="dr-ava dr-roster-ava">
                                                 {p.avatar?.startsWith('/') ? (
                                                     <img src={p.avatar} alt="" className="w-full h-full object-cover" />
                                                 ) : (
-                                                    <div className="w-full h-full flex items-center justify-center text-xl">{p.avatar || '👤'}</div>
+                                                    <span className="dr-roster-emoji">{p.avatar || '👤'}</span>
                                                 )}
                                             </div>
-                                            <span className="text-[10px] font-semibold truncate w-full text-center text-[color:var(--dr-text)]">{p.name}</span>
-                                        </div>
+                                            <span className="dr-roster-name">{p.name}</span>
+                                            <button
+                                                onClick={() => kickPlayer(p.id)}
+                                                className={`dr-kick ${kickArmed === p.id ? 'armed' : ''}`}
+                                                aria-label={`Retirer ${p.name}`}
+                                                title={`Retirer ${p.name}`}
+                                            >
+                                                {kickArmed === p.id ? 'Retirer ?' : <span className="material-symbols-outlined text-sm">close</span>}
+                                            </button>
+                                        </li>
                                     ))}
+                                </ul>
+                            )}
+                        </section>
+
+                        {/* Réglages */}
+                        <section className="dr-card shrink-0 dr-panel flex flex-col gap-4">
+                            <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+                                <div className="dr-setting">
+                                    <span className="dr-label">Manches par joueur</span>
+                                    <div className="dr-stepper">
+                                        <button onClick={() => setSettings(s => ({ ...s, roundsPerPlayer: Math.max(1, s.roundsPerPlayer - 1) }))}
+                                            disabled={settings.roundsPerPlayer <= 1} aria-label="Moins de manches">−</button>
+                                        <output className="dr-mono">{settings.roundsPerPlayer}</output>
+                                        <button onClick={() => setSettings(s => ({ ...s, roundsPerPlayer: Math.min(5, s.roundsPerPlayer + 1) }))}
+                                            disabled={settings.roundsPerPlayer >= 5} aria-label="Plus de manches">+</button>
+                                    </div>
+                                </div>
+                                <div className="dr-setting">
+                                    <span className="dr-label">Temps pour dessiner</span>
+                                    <div className="dr-stepper">
+                                        <button onClick={() => setSettings(s => ({ ...s, timePerRound: Math.max(30, s.timePerRound - 15) }))}
+                                            disabled={settings.timePerRound <= 30} aria-label="Moins de temps">−</button>
+                                        <output className="dr-mono">{settings.timePerRound}s</output>
+                                        <button onClick={() => setSettings(s => ({ ...s, timePerRound: Math.min(180, s.timePerRound + 15) }))}
+                                            disabled={settings.timePerRound >= 180} aria-label="Plus de temps">+</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {availableCategories.length > 0 && (
+                                <div className="flex flex-col gap-2 min-w-0">
+                                    <span className="dr-label">Thèmes des mots</span>
+                                    <div className="flex flex-wrap gap-1.5">
+                                        <button
+                                            onClick={() => setSettings(s => ({ ...s, categories: ['all'] }))}
+                                            className={`dr-pill ${allThemes ? 'dr-pill-active' : ''}`}
+                                            aria-pressed={allThemes}
+                                        >
+                                            🎲 Tous
+                                        </button>
+                                        {availableCategories.map(key => {
+                                            const isActive = !allThemes && settings.categories.includes(key);
+                                            return (
+                                                <button
+                                                    key={key}
+                                                    onClick={() => toggleCategory(key)}
+                                                    className={`dr-pill ${isActive ? 'dr-pill-active' : ''}`}
+                                                    aria-pressed={isActive}
+                                                >
+                                                    {CATEGORY_LABELS[key] || key}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
                                 </div>
                             )}
-                        </div>
+                        </section>
                     </div>
+                </main>
 
-                    {/* Settings & Word categories */}
-                    <div className="dr-card p-6 flex flex-col gap-5">
-                        <div className="flex items-center gap-2 pb-3 border-b border-[color:var(--dr-line)]">
-                            <span className="material-symbols-outlined text-lg text-[color:var(--dr-violet-lt)]">tune</span>
-                            <h2 className="dr-h text-base">Paramètres de la partie</h2>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                            <div>
-                                <div className="dr-eyebrow mb-3">Manches par joueur</div>
-                                <div className="flex items-center gap-3">
-                                    <button onClick={() => setSettings(s => ({ ...s, roundsPerPlayer: Math.max(1, s.roundsPerPlayer - 1) }))}
-                                        className="dr-icon-btn text-xl">−</button>
-                                    <span className="dr-mono font-bold text-2xl text-[color:var(--dr-text)] min-w-[2.5rem] text-center">{settings.roundsPerPlayer}</span>
-                                    <button onClick={() => setSettings(s => ({ ...s, roundsPerPlayer: Math.min(5, s.roundsPerPlayer + 1) }))}
-                                        className="dr-icon-btn text-xl">+</button>
-                                </div>
-                            </div>
-                            <div>
-                                <div className="dr-eyebrow mb-3">Temps par manche</div>
-                                <div className="flex items-center gap-3">
-                                    <button onClick={() => setSettings(s => ({ ...s, timePerRound: Math.max(30, s.timePerRound - 15) }))}
-                                        className="dr-icon-btn text-xl">−</button>
-                                    <span className="dr-mono font-bold text-2xl text-[color:var(--dr-text)] min-w-[4rem] text-center">{settings.timePerRound}s</span>
-                                    <button onClick={() => setSettings(s => ({ ...s, timePerRound: Math.min(180, s.timePerRound + 15) }))}
-                                        className="dr-icon-btn text-xl">+</button>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Word Categories */}
-                        {availableCategories.length > 0 && (
-                            <div>
-                                <div className="dr-eyebrow mb-3 flex items-center justify-between">
-                                    <span>Thèmes de mots</span>
-                                    <button
-                                        onClick={() => setSettings(s => ({ ...s, categories: ['all'] }))}
-                                        className="text-[10px] font-bold text-[color:var(--dr-violet-lt)] hover:text-[color:var(--dr-text)] transition-colors normal-case tracking-normal"
-                                    >
-                                        {settings.categories.includes('all') ? '✓ Tous sélectionnés' : 'Tout sélectionner'}
-                                    </button>
-                                </div>
-                                <div className="flex flex-wrap gap-2">
-                                    {availableCategories.map(key => {
-                                        const isAll = settings.categories.includes('all');
-                                        const isActive = isAll || settings.categories.includes(key);
-                                        return (
-                                            <button
-                                                key={key}
-                                                onClick={() => toggleCategory(key)}
-                                                className={`dr-pill ${isActive ? 'dr-pill-active' : ''}`}
-                                            >
-                                                {CATEGORY_LABELS[key] || key}
-                                            </button>
-                                        );
-                                    })}
-                                </div>
-                            </div>
+                {/* Action */}
+                <footer className="shrink-0 flex flex-col gap-2">
+                    {hostError && (
+                        <div className="dr-alert dr-pop" role="alert">{hostError}</div>
+                    )}
+                    <button onClick={startGame} disabled={!canStart} className="dr-btn dr-btn-primary dr-start">
+                        <span className="material-symbols-outlined">play_arrow</span>
+                        {canStart ? 'Lancer la partie' : 'En attente de 2 joueurs minimum'}
+                        {canStart && (
+                            <span className="dr-start-meta">{totalRounds} manches · ~{estMinutes} min</span>
                         )}
-                    </div>
-
-                    {/* Start Button */}
-                    <button
-                        onClick={startGame}
-                        disabled={players.length < 2}
-                        className="dr-btn dr-btn-primary w-full py-4 text-base"
-                    >
-                        <span className="material-symbols-outlined text-lg">play_arrow</span>
-                        {players.length < 2 ? `Minimum 2 joueurs (${players.length}/2)` : 'Lancer la partie'}
                     </button>
-                </div>
+                </footer>
             </div>
         );
     }
@@ -732,7 +899,7 @@ function DrawHostView() {
     // ── PLAYING ───────────────────────────────────────────────────────
     if (gameState === 'PLAYING') {
         const guessersCount = guessedPlayers.size;
-        const nonDrawers = players.filter(p => p.id !== currentDrawerId).length;
+        const nonDrawers = players.filter(p => p.id !== currentDrawerId && (!p.disconnected || guessedPlayers.has(p.id))).length;
 
         const drawer = players.find(p => p.id === currentDrawerId);
         return (
@@ -743,203 +910,197 @@ function DrawHostView() {
                     </div>
                 )}
 
-                {/* Header */}
-                <div className="flex items-center gap-3 px-5 py-3 flex-shrink-0 border-b border-[color:var(--dr-line)]">
-                    <div className="dr-logo text-base">
-                        <span className="dr-logo-mark w-8 h-8"><span className="material-symbols-outlined text-base">stylus_note</span></span>
-                        <span className="hidden sm:inline">DRAW <span className="accent dr-grad-text">ME</span></span>
-                    </div>
-                    <div className="dr-pill dr-pill-violet"><span className="dr-mono">Manche {currentRound}/{totalRounds}</span></div>
-
-                    {/* Word blanks */}
-                    <div className="flex-1 flex items-center justify-center gap-2 flex-wrap">
-                        <span className="dr-pill dr-pill-cyan">{wordCategory}</span>
-                        {Array.from({ length: wordLength }).map((_, i) => (
-                            <div key={i} className="dr-blank" style={{ width: '22px' }} />
-                        ))}
-                        <span className="dr-mono text-xs text-[color:var(--dr-dim)]">{wordLength} lettres</span>
-                    </div>
-
-                    {/* Timer */}
-                    <div className={`flex flex-col items-center gap-1 ${timerClass}`}>
-                        <span className="dr-mono font-bold text-2xl leading-none text-[color:var(--dr-text)]">{timer}</span>
-                        <div className="w-20 dr-timer-track" style={{ height: '6px' }}>
-                            <div className={`dr-timer-fill ${timerFill}`} style={{ width: `${timerPct}%` }} />
+                {/* En-tête : manche, mot masqué, chrono — lisibles de loin */}
+                <header className="dr-tv-head shrink-0">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <span className="dr-logo-mark dr-tv-mark"><span className="material-symbols-outlined">stylus_note</span></span>
+                        <div className="flex flex-col leading-tight min-w-0">
+                            <span className="dr-tv-kicker">Manche</span>
+                            <span className="dr-mono dr-tv-round">{currentRound}<span className="text-[color:var(--dr-dim)]">/{totalRounds}</span></span>
                         </div>
                     </div>
 
-                    {/* End round manually */}
-                    <button onClick={endRound} className="dr-btn dr-btn-danger py-2 px-3 text-xs">
-                        <span className="material-symbols-outlined text-base">stop_circle</span> Terminer
-                    </button>
-                </div>
+                    {/* Mot masqué : les indices se dévoilent au fil du chrono */}
+                    <div className="flex flex-col items-center gap-2 min-w-0">
+                        <WordMask mask={wordMask || '_'.repeat(wordLength)} size="tv" />
+                        {wordCategory && <span className="dr-tv-category">{wordCategory}</span>}
+                    </div>
 
-                {/* Body */}
-                <div className="flex flex-1 min-h-0 gap-4 p-4">
-                    {/* Canvas area */}
-                    <div className="flex-1 flex flex-col min-w-0 gap-3">
-                        <div className="dr-card-2 px-4 py-2.5 flex items-center gap-3">
-                            <div className="w-8 h-8 dr-ava dr-ava-ring">
+                    <div className="flex items-center justify-end gap-4">
+                        <div className={`dr-tv-timer ${timerClass}`}>
+                            <span className="dr-mono">{timer}</span>
+                            <div className="dr-timer-track w-full" style={{ height: 6 }}>
+                                <div className={`dr-timer-fill ${timerFill}`} style={{ width: `${timerPct}%` }} />
+                            </div>
+                        </div>
+                        <button onClick={endRound} className="dr-btn dr-btn-ghost py-2 px-3 text-xs" title="Révéler le mot et terminer la manche">
+                            <span className="material-symbols-outlined text-base">stop_circle</span>
+                            <span className="hidden lg:inline">Terminer</span>
+                        </button>
+                    </div>
+                </header>
+
+                {/* Corps */}
+                <div className="flex flex-1 min-h-0 dr-tv-body">
+                    {/* Dessin */}
+                    <div className="flex-1 flex flex-col min-w-0 dr-tv-gap">
+                        <div className="dr-tv-drawer">
+                            <div className="dr-ava dr-tv-drawer-ava">
                                 {drawer?.avatar?.startsWith('/') ? (
                                     <img src={drawer.avatar} alt="" className="w-full h-full object-cover" />
                                 ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-sm">{drawer?.avatar || '🎨'}</div>
+                                    <span>{drawer?.avatar || '🎨'}</span>
                                 )}
                             </div>
-                            <span className="text-sm text-[color:var(--dr-muted)] flex items-center gap-1.5">
-                                <span className="dr-h text-sm dr-grad-text">{drawerName}</span> dessine…
+                            <span className="min-w-0 truncate">
+                                <strong className="text-[color:var(--dr-text)]">{drawerName}</strong> dessine
                             </span>
-                            <div className="ml-auto dr-pill dr-pill-lime">
-                                <span className="material-symbols-outlined text-sm">check_circle</span>
-                                {guessersCount}/{nonDrawers} ont trouvé
-                            </div>
+                            {drawerAway && (
+                                <span className="dr-tv-chip" style={{ color: 'var(--dr-amber)', background: 'rgba(251,191,36,0.12)' }}>
+                                    <span className="material-symbols-outlined text-base animate-spin" style={{ animationDuration: '2s' }}>progress_activity</span>
+                                    Connexion perdue, on l'attend
+                                </span>
+                            )}
+                            <span className="dr-tv-chip ml-auto" style={{ color: 'var(--dr-lime)', background: 'rgba(74,222,128,0.12)' }}>
+                                <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                                <span className="dr-mono">{guessersCount}/{nonDrawers}</span> ont trouvé
+                            </span>
                         </div>
-                        <div className="flex-1 min-h-0 flex items-center justify-center relative">
+                        <div className="dr-canvas-area flex-1 min-h-0 flex items-center justify-center relative">
                             <div className="canvas-container-4-3">
                                 <canvas ref={canvasRef} className="draw-canvas" />
                             </div>
                         </div>
                     </div>
 
-                    {/* Sidebar */}
-                    <div className="w-72 flex-shrink-0 flex flex-col gap-4 min-h-0">
-                        {/* Leaderboard */}
-                        <div className="dr-card p-4 flex flex-col flex-shrink-0">
-                            <h3 className="dr-eyebrow mb-3 flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-sm text-[color:var(--dr-violet-lt)]">leaderboard</span> Classement
-                            </h3>
-                            <div className="dr-scroll flex flex-col gap-1.5 overflow-y-auto max-h-[240px] pr-1">
+                    {/* Colonne : classement + réponses */}
+                    <aside className="dr-tv-side flex flex-col min-h-0 dr-tv-gap">
+                        <section className="dr-card dr-tv-panel flex flex-col min-h-0" style={{ flex: '1 1 55%' }}>
+                            <h3 className="dr-tv-panel-title">Classement</h3>
+                            <ol className="dr-scroll flex flex-col gap-1 overflow-y-auto min-h-0">
                                 {getSortedPlayers().map((p, i) => {
                                     const isDrawing = p.id === currentDrawerId;
                                     const found = guessedPlayers.has(p.id);
                                     return (
-                                        <div key={p.id} className="flex items-center gap-2 p-2 rounded-xl text-sm border"
-                                            style={{
-                                                borderColor: isDrawing ? 'rgba(139,92,246,0.5)' : found ? 'rgba(74,222,128,0.4)' : 'var(--dr-line)',
-                                                background: isDrawing ? 'rgba(139,92,246,0.12)' : found ? 'rgba(74,222,128,0.1)' : 'transparent',
-                                            }}>
-                                            <span className="dr-mono font-bold text-[color:var(--dr-muted)] w-5 text-center">{i + 1}</span>
-                                            <div className="w-6 h-6 dr-ava">
+                                        <li key={p.id} className={`dr-rank-row ${isDrawing ? 'is-drawing' : found ? 'is-found' : ''} ${p.disconnected ? 'opacity-40' : ''}`}
+                                            title={p.disconnected ? 'Déconnecté' : undefined}>
+                                            <span className="dr-mono dr-rank-n">{i + 1}</span>
+                                            <div className="dr-ava dr-rank-ava">
                                                 {p.avatar?.startsWith('/') ? (
                                                     <img src={p.avatar} alt="" className="w-full h-full object-cover" />
                                                 ) : (
-                                                    <div className="w-full h-full flex items-center justify-center text-[10px]">{p.avatar || '👤'}</div>
+                                                    <span>{p.avatar || '👤'}</span>
                                                 )}
                                             </div>
-                                            <span className="flex-1 font-medium truncate text-[color:var(--dr-text)]">{p.name}</span>
-                                            <span className="dr-mono font-bold text-[color:var(--dr-lime)]">{p.score}</span>
-                                            <span className="material-symbols-outlined text-base" style={{
-                                                color: isDrawing ? 'var(--dr-violet-lt)' : found ? 'var(--dr-lime)' : 'var(--dr-dim)',
-                                                fontVariationSettings: found ? "'FILL' 1" : undefined,
-                                            }}>
-                                                {isDrawing ? 'stylus_note' : found ? 'check_circle' : 'more_horiz'}
+                                            <span className="flex-1 truncate dr-rank-name">{p.name}</span>
+                                            <span className="material-symbols-outlined dr-rank-state" style={{ fontVariationSettings: found ? "'FILL' 1" : undefined }}
+                                                aria-label={p.disconnected ? 'Déconnecté' : isDrawing ? 'Dessine' : found ? 'A trouvé' : 'Cherche'}>
+                                                {p.disconnected ? 'wifi_off' : isDrawing ? 'stylus_note' : found ? 'check_circle' : ''}
                                             </span>
-                                        </div>
+                                            <span className="dr-mono dr-rank-score">{p.score}</span>
+                                        </li>
                                     );
                                 })}
-                            </div>
-                        </div>
+                            </ol>
+                        </section>
 
-                        {/* Guess feed */}
-                        <div className="dr-card p-4 flex-1 flex flex-col min-h-0">
-                            <h3 className="dr-eyebrow mb-3 flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-sm text-[color:var(--dr-violet-lt)]">forum</span> Réponses
-                            </h3>
-                            <div className="dr-scroll flex flex-col gap-1.5 overflow-y-auto flex-1 pr-1">
+                        <section className="dr-card dr-tv-panel flex flex-col min-h-0" style={{ flex: '1 1 45%' }}>
+                            <h3 className="dr-tv-panel-title">Réponses</h3>
+                            <div className="dr-scroll flex flex-col gap-1 overflow-y-auto flex-1 min-h-0" aria-live="polite">
                                 {guessFeed.slice(0, 20).map(g => (
-                                    <div key={g.id} className="text-xs p-2 rounded-lg border dr-slide-in"
-                                        style={
-                                            g.type === 'correct'
-                                                ? { background: 'rgba(74,222,128,0.12)', borderColor: 'rgba(74,222,128,0.4)', color: 'var(--dr-lime)' }
-                                                : g.type === 'close'
-                                                    ? { background: 'rgba(251,191,36,0.12)', borderColor: 'rgba(251,191,36,0.4)', color: 'var(--dr-amber)' }
-                                                    : g.type === 'skip'
-                                                        ? { background: 'rgba(251,85,112,0.12)', borderColor: 'rgba(251,85,112,0.4)', color: 'var(--dr-red)' }
-                                                        : { background: 'rgba(255,255,255,0.03)', borderColor: 'var(--dr-line)', color: 'var(--dr-muted)' }
-                                        }>
+                                    <div key={g.id} className={`dr-feed-row dr-slide-in is-${g.type || 'guess'}`}>
                                         {g.type === 'correct'
-                                            ? <span className="font-semibold">✅ {g.playerName} a trouvé ! (+{g.points})</span>
+                                            ? <><strong>{g.playerName}</strong> a trouvé ! <span className="dr-mono ml-auto">+{g.points}</span></>
                                             : g.type === 'close'
-                                                ? <span className="font-semibold">🔥 {g.playerName} s'approche…</span>
+                                                ? <><strong>{g.playerName}</strong> brûle…</>
                                                 : g.type === 'skip'
-                                                    ? <span className="font-semibold">⏭️ {g.playerName} a passé le mot (-{g.penalty} pts)</span>
-                                                    : <><span className="font-semibold text-[color:var(--dr-text)]">{g.playerName}</span> : {g.guess}</>
+                                                    ? <><strong>{g.playerName}</strong> a changé de mot <span className="dr-mono ml-auto">-{g.penalty}</span></>
+                                                : g.type === 'away'
+                                                    ? <><strong>{g.playerName}</strong> a perdu la connexion</>
+                                                : g.type === 'back'
+                                                    ? <><strong>{g.playerName}</strong> est de retour</>
+                                                    : <><strong>{g.playerName}</strong><span className="truncate">{g.guess}</span></>
                                         }
                                     </div>
                                 ))}
                                 {guessFeed.length === 0 && (
-                                    <p className="text-xs text-[color:var(--dr-dim)] italic text-center py-3">En attente des réponses…</p>
+                                    <p className="text-sm text-[color:var(--dr-dim)] text-center py-3">Les propositions s'affichent ici</p>
                                 )}
                             </div>
-                        </div>
-                    </div>
+                        </section>
+                    </aside>
                 </div>
             </div>
         );
     }
 
     // ── ROUND END ─────────────────────────────────────────────────────
+    // Deux colonnes sur la TV : le mot + le décompte à gauche, les résultats à droite.
     if (gameState === 'ROUND_END') {
+        const isLast = roundEndInfo?.isLastRound;
         return (
-            <div className="dr-app min-h-dvh flex flex-col items-center justify-center p-5 relative overflow-y-auto overflow-x-hidden">
+            <div className="dr-app dr-lobby min-h-dvh md:h-dvh flex flex-col overflow-y-auto md:overflow-hidden">
                 <span className="dr-orb dr-orb-v" /><span className="dr-orb dr-orb-m" />
-                <div className="w-full max-w-lg flex flex-col gap-5 dr-fade-up">
-                    {drawerLeftWarning && (
-                        <div className="dr-card-2 p-4 text-center dr-h text-sm dr-pop flex items-center justify-center gap-2"
-                            style={{ color: 'var(--dr-red)', borderColor: 'rgba(251,85,112,0.5)', background: 'rgba(251,85,112,0.1)' }}>
-                            <span className="material-symbols-outlined">warning</span>
-                            Le dessinateur s'est déconnecté ! Tour suivant…
-                        </div>
-                    )}
-
-                    {/* Word reveal */}
-                    <div className="dr-card dr-card-glow p-8 text-center dr-pop">
-                        <div className="dr-eyebrow">Le mot était</div>
-                        <h2 className="dr-h text-6xl dr-grad-text mt-2">{revealedWord?.word}</h2>
-                        <div className="dr-pill dr-pill-cyan mt-4 inline-flex">{revealedWord?.category}</div>
-                    </div>
-
-                    {/* Results */}
-                    <div className="dr-card p-4 flex flex-col gap-2">
-                        {roundResults.map((p, i) => (
-                            <div key={p.id} className="flex items-center gap-3 p-2.5 rounded-xl border dr-slide-in"
-                                style={{
-                                    animationDelay: `${i * 40}ms`,
-                                    borderColor: p.wasDrawer ? 'rgba(139,92,246,0.5)' : p.guessedThisRound ? 'rgba(74,222,128,0.4)' : 'var(--dr-line)',
-                                    background: p.wasDrawer ? 'rgba(139,92,246,0.12)' : p.guessedThisRound ? 'rgba(74,222,128,0.1)' : 'transparent',
-                                }}>
-                                <div className="w-9 h-9 dr-ava">
-                                    {p.avatar?.startsWith('/') ? (
-                                        <img src={p.avatar} alt="" className="w-full h-full object-cover" />
-                                    ) : (
-                                        <div className="w-full h-full flex items-center justify-center text-base">{p.avatar || '👤'}</div>
-                                    )}
-                                </div>
-                                <span className="flex-1 dr-h text-sm">{p.name}</span>
-                                <span className="text-xs font-medium flex items-center gap-1"
-                                    style={{ color: p.wasDrawer ? 'var(--dr-violet-lt)' : p.guessedThisRound ? 'var(--dr-lime)' : 'var(--dr-dim)' }}>
-                                    <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: p.guessedThisRound ? "'FILL' 1" : undefined }}>
-                                        {p.wasDrawer ? 'stylus_note' : p.guessedThisRound ? 'check_circle' : 'cancel'}
-                                    </span>
-                                    {p.wasDrawer ? 'Dessinateur' : p.guessedThisRound ? 'Trouvé !' : 'Pas trouvé'}
-                                </span>
-                                <span className="dr-mono font-bold text-sm text-[color:var(--dr-text)]">{p.score}</span>
+                <main className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] dr-lobby-gap">
+                    <section className="flex flex-col items-center justify-center text-center gap-[clamp(12px,3vh,36px)] dr-fade-up min-h-0">
+                        {drawerLeftWarning && (
+                            <div className="dr-alert flex items-center gap-2">
+                                <span className="material-symbols-outlined">warning</span>
+                                Le dessinateur s'est déconnecté, on passe au suivant
                             </div>
-                        ))}
-                    </div>
+                        )}
+                        <p className="dr-tv-kicker">Manche {roundEndInfo?.currentRound || currentRound}/{roundEndInfo?.totalRounds || totalRounds} · le mot était</p>
+                        <h2 className="dr-h dr-reveal-word break-words">{revealedWord?.word}</h2>
+                        <div className="flex items-center justify-center gap-2 flex-wrap">
+                            {revealedWord?.category && <span className="dr-tv-category">{revealedWord.category}</span>}
+                            {roundEndInfo && !roundEndInfo.drawerLeft && (
+                                <span className="dr-tv-chip" style={roundEndInfo.guessersCount > 0
+                                    ? { color: 'var(--dr-lime)', background: 'rgba(74,222,128,0.12)' }
+                                    : { color: 'var(--dr-red)', background: 'rgba(251,85,112,0.12)' }}>
+                                    {roundEndInfo.guessersCount > 0
+                                        ? `${roundEndInfo.guessersCount}/${Math.max(roundEndInfo.guessersCount, roundEndInfo.guessersTotal || 0)} ont trouvé`
+                                        : "Personne n'a trouvé"}
+                                </span>
+                            )}
+                        </div>
+                        <div className="flex flex-col items-center gap-3 mt-[clamp(8px,3vh,40px)]">
+                            <div className="flex items-baseline gap-3">
+                                <span className="dr-label">{isLast ? 'Podium dans' : 'Manche suivante dans'}</span>
+                                <span className="dr-mono dr-next-count">{nextRoundCountdown}</span>
+                            </div>
+                            <button onClick={nextRound} className="dr-btn dr-btn-ghost text-sm py-2.5 px-5">
+                                <span className="material-symbols-outlined text-base">skip_next</span> {isLast ? 'Voir le podium' : 'Passer maintenant'}
+                            </button>
+                        </div>
+                    </section>
 
-                    {/* Countdown */}
-                    <div className="dr-card p-6 text-center flex flex-col items-center gap-3">
-                        <div className="dr-eyebrow">Prochain tour dans</div>
-                        <div className="dr-mono text-6xl font-bold dr-grad-text">{nextRoundCountdown}</div>
-                        <button
-                            onClick={() => { if (countdownRef.current) clearInterval(countdownRef.current); nextRound(); }}
-                            className="dr-btn dr-btn-ghost text-sm py-2.5 px-5"
-                        >
-                            <span className="material-symbols-outlined text-base">skip_next</span> Passer maintenant
-                        </button>
-                    </div>
-                </div>
+                    <section className="dr-card dr-tv-panel flex flex-col min-h-0">
+                        <h3 className="dr-tv-panel-title">Points de la manche</h3>
+                        <ol className="dr-scroll flex flex-col gap-1 overflow-y-auto min-h-0">
+                            {roundResults.map((p, i) => (
+                                <li key={p.id} className={`dr-rank-row dr-slide-in ${p.wasDrawer ? 'is-drawing' : p.guessedThisRound ? 'is-found' : ''}`}
+                                    style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}>
+                                    <span className="dr-mono dr-rank-n">{i + 1}</span>
+                                    <div className="dr-ava dr-rank-ava">
+                                        {p.avatar?.startsWith('/') ? (
+                                            <img src={p.avatar} alt="" className="w-full h-full object-cover" />
+                                        ) : (
+                                            <span>{p.avatar || '👤'}</span>
+                                        )}
+                                    </div>
+                                    <span className="flex-1 truncate dr-rank-name">{p.name}</span>
+                                    <span className="dr-rank-note">
+                                        {p.wasDrawer ? 'a dessiné' : p.guessedThisRound ? 'trouvé' : ''}
+                                    </span>
+                                    <span className="dr-mono dr-rank-delta" style={{ color: p.roundPoints > 0 ? 'var(--dr-lime)' : p.roundPoints < 0 ? 'var(--dr-red)' : 'transparent' }}>
+                                        {p.roundPoints > 0 ? `+${p.roundPoints}` : p.roundPoints < 0 ? p.roundPoints : '0'}
+                                    </span>
+                                    <span className="dr-mono dr-rank-score">{p.score}</span>
+                                </li>
+                            ))}
+                        </ol>
+                    </section>
+                </main>
             </div>
         );
     }
@@ -950,84 +1111,89 @@ function DrawHostView() {
         const podium = finalResults.slice(0, 3);
         const rest = finalResults.slice(3);
 
-        const podiumStyles = [
-            { grad: 'linear-gradient(135deg,#FBBF24,#F0398B)', glow: '0 0 30px rgba(251,191,36,0.5)', h: 'h-24', medal: '🥇', ava: 'w-16 h-16' },
-            { grad: 'var(--dr-grad-cyan)', glow: 'var(--dr-glow-c)', h: 'h-16', medal: '🥈', ava: 'w-12 h-12' },
-            { grad: 'var(--dr-grad)', glow: 'var(--dr-glow-m)', h: 'h-12', medal: '🥉', ava: 'w-12 h-12' },
+        // Hauteur des marches (suit la hauteur de l'écran) : 1er > 2e > 3e
+        const steps = [
+            { h: 'clamp(90px, 26vh, 300px)', medal: '🥇', color: 'var(--dr-amber)' },
+            { h: 'clamp(64px, 18vh, 210px)', medal: '🥈', color: '#C9CEE0' },
+            { h: 'clamp(48px, 13vh, 150px)', medal: '🥉', color: '#E39A63' },
         ];
         const renderPodium = (p, rank) => {
             if (!p) return <div className="flex-1" />;
-            const st = podiumStyles[rank];
+            const st = steps[rank];
             return (
-                <div className="flex flex-col items-center gap-2 flex-1 dr-pop" style={{ animationDelay: `${rank * 120}ms` }}>
-                    <div className={`${st.ava} dr-ava`} style={{ borderColor: 'transparent', boxShadow: st.glow }}>
-                        {p.avatar?.startsWith('/') ? <img src={p.avatar} alt="" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-2xl">{p.avatar || '👤'}</div>}
+                <div className="dr-podium-col dr-pop" style={{ animationDelay: `${(2 - rank) * 140}ms` }}>
+                    <div className="dr-ava dr-podium-ava" style={{ borderColor: st.color }}>
+                        {p.avatar?.startsWith('/') ? <img src={p.avatar} alt="" className="w-full h-full object-cover" /> : <span>{p.avatar || '👤'}</span>}
                     </div>
-                    <div className="dr-h text-sm text-center truncate w-full">{p.name}</div>
-                    <div className="dr-mono font-bold text-sm text-[color:var(--dr-lime)]">{p.score}</div>
-                    <div className={`${st.h} w-full rounded-t-2xl flex items-start justify-center pt-2 text-3xl`} style={{ background: st.grad, boxShadow: st.glow }}>
-                        {st.medal}
+                    <div className="dr-h dr-podium-name truncate">{p.name}</div>
+                    <div className="dr-mono dr-podium-score">{p.score}</div>
+                    <div className="dr-podium-step" style={{ height: st.h, borderTopColor: st.color }}>
+                        <span>{st.medal}</span>
                     </div>
                 </div>
             );
         };
 
         return (
-            <div className="dr-app min-h-dvh flex flex-col items-center justify-center p-5 relative overflow-y-auto overflow-x-hidden">
-                <span className="dr-orb dr-orb-v" /><span className="dr-orb dr-orb-m" /><span className="dr-orb dr-orb-c" />
-                <div className="w-full max-w-lg flex flex-col gap-5 dr-fade-up">
-                    {/* Winner */}
-                    <div className="dr-card dr-card-glow p-7 text-center dr-pop">
-                        <div className="text-5xl mb-2">👑</div>
-                        <div className="dr-eyebrow">Champion·ne</div>
-                        <h2 className="dr-h text-4xl dr-grad-text mt-1">{winner?.name}</h2>
-                        <div className="dr-mono text-sm text-[color:var(--dr-muted)] mt-2">{winner?.score} points de génie</div>
-                    </div>
-
-                    {/* Podium */}
-                    <div className="dr-card p-6">
-                        <div className="flex items-end justify-center gap-3">
+            <div className="dr-app dr-lobby min-h-dvh md:h-dvh flex flex-col overflow-y-auto md:overflow-hidden">
+                <span className="dr-orb dr-orb-v" /><span className="dr-orb dr-orb-m" />
+                <main className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] dr-lobby-gap">
+                    {/* Vainqueur + podium */}
+                    <section className="flex flex-col min-h-0 dr-fade-up">
+                        <div className="text-center shrink-0">
+                            <p className="dr-tv-kicker">{winner && finalResults[1] && finalResults[1].score === winner.score ? 'Égalité en tête' : 'Vainqueur'}</p>
+                            <h2 className="dr-h dr-reveal-word">{winner?.name}</h2>
+                            <p className="dr-mono text-[color:var(--dr-muted)] mt-1" style={{ fontSize: 'clamp(14px,2vh,22px)' }}>{winner?.score} points</p>
+                        </div>
+                        <div className="dr-podium flex-1 min-h-[200px]">
                             {renderPodium(podium[1], 1)}
                             {renderPodium(podium[0], 0)}
                             {renderPodium(podium[2], 2)}
                         </div>
+                    </section>
+
+                    {/* Suite du classement, trophées, actions */}
+                    <section className="flex flex-col min-h-0 dr-lobby-gap">
                         {rest.length > 0 && (
-                            <div className="mt-5 flex flex-col gap-1.5 border-t border-[color:var(--dr-line)] pt-4">
-                                {rest.map((p, i) => (
-                                    <div key={p.id} className="flex items-center gap-2.5 text-sm">
-                                        <span className="dr-mono font-bold text-[color:var(--dr-dim)] w-6">{i + 4}</span>
-                                        <span className="flex-1 font-medium truncate text-[color:var(--dr-text)]">{p.name}</span>
-                                        <span className="dr-mono font-bold text-[color:var(--dr-lime)]">{p.score}</span>
+                            <div className="dr-card dr-tv-panel flex flex-col min-h-0" style={{ flex: '0 1 auto' }}>
+                                <h3 className="dr-tv-panel-title">Classement</h3>
+                                <ol className="dr-scroll flex flex-col gap-1 overflow-y-auto min-h-0">
+                                    {rest.map((p, i) => (
+                                        <li key={p.id} className="dr-rank-row">
+                                            <span className="dr-mono dr-rank-n">{i + 4}</span>
+                                            <span className="flex-1 truncate dr-rank-name">{p.name}</span>
+                                            <span className="dr-mono dr-rank-score">{p.score}</span>
+                                        </li>
+                                    ))}
+                                </ol>
+                            </div>
+                        )}
+
+                        {awards.length > 0 && (
+                            <div className="grid grid-cols-2 gap-2 shrink-0">
+                                {awards.map((a, i) => (
+                                    <div key={i} className="dr-award">
+                                        <span className="dr-award-icon">{a.icon}</span>
+                                        <div className="min-w-0">
+                                            <div className="dr-label truncate">{a.title}</div>
+                                            <div className="font-semibold text-[color:var(--dr-text)] truncate">{a.playerName}</div>
+                                            <div className="dr-mono text-xs text-[color:var(--dr-muted)] truncate">{a.value}</div>
+                                        </div>
                                     </div>
                                 ))}
                             </div>
                         )}
-                    </div>
 
-                    {/* Awards */}
-                    {awards.length > 0 && (
-                        <div className="grid grid-cols-2 gap-3">
-                            {awards.map((a, i) => (
-                                <div key={i} className="dr-card-2 p-4 text-center flex flex-col items-center">
-                                    <div className="text-3xl mb-1">{a.icon}</div>
-                                    <div className="dr-eyebrow text-[color:var(--dr-violet-lt)]">{a.title}</div>
-                                    <div className="text-sm font-semibold text-[color:var(--dr-text)] truncate mt-0.5">{a.playerName}</div>
-                                    <div className="dr-mono text-xs text-[color:var(--dr-muted)] mt-0.5">{a.value}</div>
-                                </div>
-                            ))}
+                        <div className="flex gap-3 shrink-0 mt-auto">
+                            <button onClick={restartGame} className="dr-btn dr-btn-primary dr-start flex-[2]">
+                                <span className="material-symbols-outlined">replay</span> Rejouer
+                            </button>
+                            <button onClick={() => { clearHostSession(); navigate('/'); }} className="dr-btn dr-btn-ghost flex-1">
+                                <span className="material-symbols-outlined">home</span> Menu
+                            </button>
                         </div>
-                    )}
-
-                    {/* Buttons */}
-                    <div className="flex gap-3">
-                        <button onClick={restartGame} className="dr-btn dr-btn-primary flex-1 py-3.5">
-                            <span className="material-symbols-outlined text-lg">replay</span> Rejouer
-                        </button>
-                        <button onClick={() => { clearHostSession(); navigate('/'); }} className="dr-btn dr-btn-ghost flex-1 py-3.5">
-                            <span className="material-symbols-outlined text-lg">home</span> Menu
-                        </button>
-                    </div>
-                </div>
+                    </section>
+                </main>
             </div>
         );
     }

@@ -1,12 +1,24 @@
 /**
- * Draw Up Game Manager
- * Gère les salons de jeu Pictionary avec dessin en temps réel
+ * Draw Me — gestionnaire de salon (Pictionary en temps réel).
+ *
+ * Le serveur est l'autorité du déroulé : fin de manche au chrono, fin anticipée
+ * quand tout le monde a trouvé, enchaînement automatique vers la manche
+ * suivante. Le contrôleur pose les minuteurs ; ce module porte les règles.
  */
 
+const crypto = require('crypto');
 const RoomBase = require('./core/RoomBase');
-const { getRandomWord, getCategories } = require('./drawWords');
+const { getRandomWord } = require('./drawWords');
 
 const CANVAS_HISTORY_MAX = 500; // B8 — limite mémoire
+const DRAWER_BONUS_CAP = 160;   // Plafond de points du dessinateur par manche
+const SKIP_PENALTY = 40;
+const GUESS_MAX_LENGTH = 60;
+
+// Indices progressifs : une lettre révélée à ces fractions du temps de manche.
+const HINT_FRACTIONS = [0.5, 0.75];
+
+const isLetter = (ch) => /[\p{L}\p{N}]/u.test(ch);
 
 class DrawGameManager extends RoomBase {
     constructor() {
@@ -17,10 +29,12 @@ class DrawGameManager extends RoomBase {
             endedTtlMs: 30 * 60 * 1000,  // 30 min après GAME_END
             staleTtlMs: 90 * 60 * 1000   // 1h30 sans activité
         });
+        this.SKIP_PENALTY = SKIP_PENALTY;
+        this.HINT_FRACTIONS = HINT_FRACTIONS;
     }
 
     /**
-     * Draw Up mesure l'inactivité sur le début de manche, pas sur la dernière
+     * Draw Me mesure l'inactivité sur le début de manche, pas sur la dernière
      * action : un salon dont plus personne ne dessine doit partir même si des
      * évènements réseau continuent d'arriver.
      */
@@ -31,7 +45,7 @@ class DrawGameManager extends RoomBase {
                 this.deleteRoom(code);
                 continue;
             }
-            const ref = room.roundStartTime || 0;
+            const ref = room.roundStartTime || room.createdAt || 0;
             if (this.activePlayers(room).length === 0 && (now - ref) > this.staleTtlMs) {
                 this.deleteRoom(code);
             }
@@ -48,23 +62,57 @@ class DrawGameManager extends RoomBase {
         };
     }
 
+    /** Borne les réglages venus du client : un réglage absurde ne doit pas casser la partie. */
+    sanitizeSettings(settings = {}) {
+        const out = {};
+        const rounds = Number(settings.roundsPerPlayer);
+        if (Number.isFinite(rounds)) out.roundsPerPlayer = Math.min(5, Math.max(1, Math.round(rounds)));
+        const time = Number(settings.timePerRound);
+        if (Number.isFinite(time)) out.timePerRound = Math.min(240, Math.max(20, Math.round(time)));
+        if (Array.isArray(settings.categories)) {
+            const cats = settings.categories.filter(c => typeof c === 'string' && c.length < 60);
+            out.categories = cats.length ? cats : ['all'];
+        }
+        return out;
+    }
+
+    applySettings(room, settings) {
+        const clean = this.sanitizeSettings(settings);
+        room.settings = { ...room.settings, ...clean };
+        if (clean.timePerRound) room.timePerRound = clean.timePerRound;
+        return room.settings;
+    }
+
+    createRoom(hostId, settings = {}) {
+        return super.createRoom(hostId, this.sanitizeSettings(settings));
+    }
+
     createRoomState(settings = {}) {
         return {
             // LOBBY, PLAYING, ROUND_END, GAME_END
             currentRound: 0,
-            currentDrawerIndex: 0,
             currentDrawerId: null, // Dessinateur de la manche en cours
             currentWord: null,     // { word, category, hint }
+            revealedIdx: [],       // Positions de lettres révélées (indices)
             drawOrder: [],         // Identifiants dans l'ordre de passage
-            drawQueue: [],         // File pré-calculée des dessinateurs
-            totalRounds: 0,        // Calculé au démarrage de la partie
+            drawQueue: [],         // File des dessinateurs (une entrée par manche)
+            totalRounds: 0,
             timePerRound: settings.timePerRound || this.defaultSettings().timePerRound,
             roundStartTime: null,
+            roundStartScores: {},  // id → score au début de la manche (gain de manche)
             canvasHistory: [],     // Tracés conservés pour les arrivants
-            guessedThisRound: new Set(), // Joueurs ayant trouvé cette manche
+            guessedThisRound: new Set(),
             usedWords: new Set(),  // Anti-doublon des mots joués dans la partie
             drawerScoreThisRound: 0,
-            remoteIds: []          // Sockets de télécommande
+            lastRoundEnd: null,    // Payload de fin de manche (reprise après rechargement)
+            finalPayload: null,    // Payload de fin de partie (idem)
+            nextRoundAt: null,     // Horodatage de l'enchaînement automatique
+            gameEndTime: null,
+            timers: {},            // Minuteurs posés par le contrôleur
+            remoteIds: [],         // Sockets de télécommande
+            // Jeton secret de la télécommande : le code du salon est affiché à
+            // tout le bar, il ne suffit donc pas pour piloter la partie.
+            remoteToken: crypto.randomBytes(9).toString('base64url')
         };
     }
 
@@ -79,502 +127,545 @@ class DrawGameManager extends RoomBase {
             correctGuesses: 0,
             disconnected: false
         };
-
         // Un arrivant en cours de partie n'entre pas dans l'ordre de passage :
-        // il attendra la manche suivante pour dessiner.
+        // il devine, mais ne dessinera pas dans cette partie.
         if (room.gameState === 'LOBBY') {
             room.drawOrder.push(playerId);
+        } else if (room.roundStartScores) {
+            room.roundStartScores[playerId] = 0;
         }
         return player;
     }
 
-    /** Draw Up laisse entrer en cours de partie, en spectateur-devineur. */
+    /** Draw Me laisse entrer en cours de partie, en devineur. */
     canJoinMidGame() {
         return true;
     }
 
-    /** Le joueur revient : son tour de dessin doit le suivre. */
+    /**
+     * Inscription avec protection des homonymes : deux téléphones différents ne
+     * peuvent pas porter le même pseudo en même temps. Sans ça, le second
+     * « reprendrait » la place (et les points) du premier, encore connecté.
+     * Le même appareil (même clientId) peut toujours revenir.
+     */
+    joinRoom(roomCode, playerId, playerName, avatar, clientId = null) {
+        const room = this.rooms.get(roomCode);
+        if (room) {
+            const existingId = this.findPlayerIdByName(room, this.sanitizeName(playerName));
+            const existing = existingId ? room.players.get(existingId) : null;
+            if (existing && !existing.disconnected && existing.clientId && clientId && existing.clientId !== clientId) {
+                return { error: 'Ce pseudo est déjà pris dans ce salon' };
+            }
+        }
+        const result = super.joinRoom(roomCode, playerId, playerName, avatar);
+        if (result.success && clientId) result.player.clientId = clientId;
+        return result;
+    }
+
+    /** Le joueur revient avec un nouvel identifiant : toutes ses références le suivent. */
     onPlayerRejoin(room, oldId, newId) {
-        const drawOrderIndex = room.drawOrder.indexOf(oldId);
-        if (drawOrderIndex !== -1) {
-            room.drawOrder[drawOrderIndex] = newId;
-        }
-        if (room.drawQueue) {
-            room.drawQueue = room.drawQueue.map(id => id === oldId ? newId : id);
-        }
+        const swap = (id) => (id === oldId ? newId : id);
+        room.drawOrder = room.drawOrder.map(swap);
+        room.drawQueue = (room.drawQueue || []).map(swap);
+        if (room.currentDrawerId === oldId) room.currentDrawerId = newId;
         if (room.guessedThisRound?.has(oldId)) {
             room.guessedThisRound.delete(oldId);
             room.guessedThisRound.add(newId);
         }
+        if (room.roundStartScores && oldId in room.roundStartScores) {
+            room.roundStartScores[newId] = room.roundStartScores[oldId];
+            delete room.roundStartScores[oldId];
+        }
+    }
+
+    /**
+     * Instantané de la partie pour un joueur (arrivée ou retour).
+     * Le mot n'est donné en clair qu'au dessinateur de la manche en cours.
+     */
+    snapshotFor(room, player) {
+        const drawerId = room.currentDrawerId;
+        const isDrawer = !!player && drawerId === player.id && room.gameState === 'PLAYING';
+        return {
+            gameState: room.gameState,
+            currentRound: room.currentRound,
+            totalRounds: room.totalRounds,
+            timePerRound: room.timePerRound,
+            roundStartTime: room.roundStartTime,
+            currentDrawerId: drawerId,
+            currentDrawerName: room.players.get(drawerId)?.name || '',
+            isDrawer,
+            myWord: isDrawer ? room.currentWord : null,
+            wordCategory: room.currentWord?.category || '',
+            wordLength: room.currentWord?.word?.length || 0,
+            wordMask: room.gameState === 'PLAYING' ? this.buildMask(room) : '',
+            canvasHistory: room.gameState === 'PLAYING' ? room.canvasHistory : [],
+            myScore: player ? player.score : 0,
+            hasGuessed: player ? room.guessedThisRound.has(player.id) : false,
+            roundEnd: room.gameState === 'ROUND_END' ? room.lastRoundEnd : null,
+            gameOver: room.gameState === 'GAME_END' ? room.finalPayload : null,
+            nextRoundAt: room.gameState === 'ROUND_END' ? room.nextRoundAt : null
+        };
     }
 
     describeRejoin(room, player) {
-        const drawerId = this.getCurrentDrawerId(room.code);
-        return {
-            gameState: room.gameState,
-            currentRound: room.currentRound,
-            totalRounds: room.totalRounds,
-            currentWord: room.currentWord,
-            currentDrawerId: drawerId,
-            currentDrawerName: room.players.get(drawerId)?.name || '',
-            isDrawer: drawerId === player.id,
-            roundStartTime: room.roundStartTime,
-            timePerRound: room.timePerRound,
-            canvasHistory: room.canvasHistory,
-            myScore: player.score,
-            hasGuessed: room.guessedThisRound.has(player.id)
-        };
+        return this.snapshotFor(room, player);
     }
 
-    describeJoin(room) {
-        const isLateJoin = room.gameState !== 'LOBBY';
-        const drawerId = this.getCurrentDrawerId(room.code);
-        return {
-            gameState: room.gameState,
-            currentRound: room.currentRound,
-            totalRounds: room.totalRounds,
-            // L'arrivant ne reçoit que la longueur du mot, jamais le mot lui-même
-            currentWord: isLateJoin
-                ? { category: room.currentWord?.category, wordLength: room.currentWord?.word.length }
-                : null,
-            currentDrawerId: drawerId,
-            currentDrawerName: room.players.get(drawerId)?.name || '',
-            roundStartTime: room.roundStartTime,
-            timePerRound: room.timePerRound,
-            canvasHistory: room.canvasHistory
-        };
+    describeJoin(room, player) {
+        return this.snapshotFor(room, player);
     }
 
     getCurrentDrawerId(roomCode) {
         const room = this.rooms.get(roomCode);
-        if (!room) return null;
-        return room.currentDrawerId || null;
+        return room?.currentDrawerId || null;
     }
 
-    async startGame(roomCode) {
-        const room = this.rooms.get(roomCode);
-        if (!room) return { error: 'Salon introuvable' };
-        if (room.players.size < 2) return { error: 'Minimum 2 joueurs requis' };
+    /* ── Mot masqué et indices ─────────────────────────────────────── */
 
-        // Shuffle draw order
-        room.drawOrder = this.shuffleArray([...room.players.keys()]);
-        
-        // Generate drawQueue by repeating drawOrder roundsPerPlayer times
-        room.drawQueue = [];
-        for (let i = 0; i < room.settings.roundsPerPlayer; i++) {
-            room.drawQueue.push(...room.drawOrder);
-        }
-        room.totalRounds = room.drawQueue.length;
+    /** « _ _ _   _ _ » : lettres masquées sauf révélées, espaces et tirets gardés. */
+    buildMask(room) {
+        const word = room.currentWord?.word;
+        if (!word) return '';
+        const revealed = new Set(room.revealedIdx || []);
+        return Array.from(word).map((ch, i) => {
+            if (!isLetter(ch)) return ch;
+            return revealed.has(i) ? ch.toUpperCase() : '_';
+        }).join('');
+    }
 
-        room.gameState = 'PLAYING';
-        room.currentRound = 1;
-        room.currentDrawerIndex = 0;
-        room.currentDrawerId = room.drawQueue[0];
-        room.usedWords = new Set();
+    /** Nombre d'indices accordés pour ce mot : jamais assez pour le donner. */
+    maxHints(room) {
+        const word = room.currentWord?.word || '';
+        const letters = Array.from(word).filter(isLetter).length;
+        if (letters < 4) return 0;
+        if (letters < 7) return 1;
+        return 2;
+    }
+
+    /** Révèle une lettre au hasard. Renvoie le nouveau masque, ou null. */
+    revealHint(room) {
+        if (room.gameState !== 'PLAYING' || !room.currentWord) return null;
+        if ((room.revealedIdx || []).length >= this.maxHints(room)) return null;
+        const chars = Array.from(room.currentWord.word);
+        const hidden = chars
+            .map((ch, i) => (isLetter(ch) && !room.revealedIdx.includes(i) ? i : -1))
+            .filter(i => i >= 0);
+        if (hidden.length <= 1) return null;
+        room.revealedIdx.push(hidden[Math.floor(Math.random() * hidden.length)]);
+        return this.buildMask(room);
+    }
+
+    /* ── Déroulé ───────────────────────────────────────────────────── */
+
+    /** Joueurs qui devinent cette manche (présents, hors dessinateur). */
+    activeGuessers(room) {
+        return this.activePlayers(room).filter(p => p.id !== room.currentDrawerId);
+    }
+
+    /** Tous les devineurs présents ont trouvé (et il y en a au moins un). */
+    allGuessed(room) {
+        const guessers = this.activeGuessers(room);
+        return guessers.length > 0 && guessers.every(p => room.guessedThisRound.has(p.id));
+    }
+
+    /** Remet la manche à zéro autour du dessinateur et du mot tirés. */
+    async prepareRound(room) {
         room.drawerScoreThisRound = 0;
-
-        // Get first word without duplication
-        const wordData = await getRandomWord(room.settings.categories, Array.from(room.usedWords));
-        room.currentWord = wordData;
-        if (wordData) room.usedWords.add(wordData.word);
-        room.roundStartTime = Date.now();
+        room.revealedIdx = [];
         room.canvasHistory = [];
         room.guessedThisRound = new Set();
+        room.lastRoundEnd = null;
+        room.nextRoundAt = null;
+        room.roundStartScores = {};
+        for (const p of room.players.values()) room.roundStartScores[p.id] = p.score;
 
+        const wordData = await getRandomWord(room.settings.categories, Array.from(room.usedWords));
+        if (!wordData) return false;
+        room.currentWord = wordData;
+        room.usedWords.add(wordData.word);
+        room.roundStartTime = Date.now();
+        return true;
+    }
+
+    roundPayload(room) {
         const drawerId = room.currentDrawerId;
-
-        console.log(`[DRAW] Game started in room ${roomCode}. DrawerIndex: ${room.currentDrawerIndex}, DrawOrder: ${JSON.stringify(room.drawOrder)}, First drawer: ${room.players.get(drawerId)?.name}`);
-
         return {
             success: true,
             round: room.currentRound,
             totalRounds: room.totalRounds,
-            drawerId: drawerId,
+            drawerId,
             drawerName: room.players.get(drawerId)?.name,
             word: room.currentWord,
+            wordMask: this.buildMask(room),
             timePerRound: room.timePerRound,
             roundStartTime: room.roundStartTime
         };
     }
 
-    // Submit a guess
-    submitGuess(roomCode, playerId, guess) {
+    async startGame(roomCode) {
+        const room = this.rooms.get(roomCode);
+        if (!room) return { error: 'Salon introuvable' };
+        if (room.gameState !== 'LOBBY' || room.transitioning) return { error: 'La partie est déjà lancée' };
+        room.transitioning = true;
+        try {
+            return await this.launchGame(room);
+        } finally {
+            room.transitioning = false;
+        }
+    }
+
+    async launchGame(room) {
+        const roomCode = room.code;
+        const present = this.activePlayers(room);
+        if (present.length < 2) return { error: 'Minimum 2 joueurs requis' };
+
+        room.drawOrder = this.shuffleArray(present.map(p => p.id));
+        room.drawQueue = [];
+        for (let i = 0; i < room.settings.roundsPerPlayer; i++) {
+            room.drawQueue.push(...room.drawOrder);
+        }
+        room.totalRounds = room.drawQueue.length;
+        room.currentRound = 1;
+        room.currentDrawerId = room.drawQueue[0];
+        room.usedWords = new Set();
+        room.gameEndTime = null;
+        room.finalPayload = null;
+
+        if (!(await this.prepareRound(room))) {
+            return { error: 'Aucun mot disponible — vérifie les catégories' };
+        }
+        room.gameState = 'PLAYING';
+        this.touch(room);
+        this.log(`Game started in room ${roomCode}. First drawer: ${room.players.get(room.currentDrawerId)?.name}`);
+        return this.roundPayload(room);
+    }
+
+    submitGuess(roomCode, playerId, rawGuess) {
         const room = this.rooms.get(roomCode);
         if (!room) return { error: 'Salon introuvable' };
         if (room.gameState !== 'PLAYING') return { error: 'Partie non en cours' };
 
         const player = room.players.get(playerId);
         if (!player) return { error: 'Joueur introuvable' };
+        if (playerId === room.currentDrawerId) return { error: 'Le dessinateur ne peut pas deviner' };
+        if (room.guessedThisRound.has(playerId)) return { error: 'Déjà trouvé' };
 
-        // Can't guess if you're the drawer
-        if (playerId === this.getCurrentDrawerId(roomCode)) {
-            return { error: 'Le dessinateur ne peut pas deviner' };
-        }
-
-        // Already guessed correctly this round
-        if (room.guessedThisRound.has(playerId)) {
-            return { error: 'Déjà trouvé' };
-        }
-
+        const guess = String(rawGuess || '').trim().slice(0, GUESS_MAX_LENGTH);
         const normalizedGuess = this.normalizeText(guess);
+        if (!normalizedGuess) return { error: 'Réponse vide' };
         const normalizedWord = this.normalizeText(room.currentWord.word);
 
-        // Check for exact match
         if (normalizedGuess === normalizedWord) {
             return this.handleCorrectGuess(room, player, playerId);
         }
 
-        // Check for close match (spelling mistake)
+        // Faute de frappe : on prévient sans diffuser la proposition (elle
+        // donnerait la réponse aux autres).
         const distance = this.levenshteinDistance(normalizedGuess, normalizedWord);
-        const threshold = Math.max(1, Math.floor(normalizedWord.length * 0.25)); // 25% tolerance
-
+        const threshold = Math.max(1, Math.floor(normalizedWord.length * 0.25));
         if (distance > 0 && distance <= threshold) {
-            return {
-                success: false,
-                closeMatch: true,
-                message: 'Très proche ! Vérifie l\'orthographe 🔥'
-            };
+            return { success: false, closeMatch: true, message: 'Très proche ! Vérifie l\'orthographe' };
         }
 
-        return {
-            success: false,
-            closeMatch: false
-        };
+        return { success: false, closeMatch: false, guess };
     }
 
     handleCorrectGuess(room, player, playerId) {
         room.guessedThisRound.add(playerId);
 
-        // Calculate points based on time remaining
         const timeElapsed = (Date.now() - room.roundStartTime) / 1000;
         const timeRemaining = Math.max(0, room.timePerRound - timeElapsed);
         const timeRatio = timeRemaining / room.timePerRound;
 
-        // Points: Base 100 + up to 100 bonus for speed
+        // Base 100 + jusqu'à 100 de bonus de vitesse
         const points = Math.round(room.settings.pointsForGuessing + (100 * timeRatio));
         player.score += points;
         player.wordsGuessed++;
         player.correctGuesses++;
 
-        // Give points to the drawer (plafonné à 160 pts max par manche)
-        const drawerId = this.getCurrentDrawerId(room.code);
-        const drawer = room.players.get(drawerId);
-        if (drawer) {
-            if (room.drawerScoreThisRound === undefined) room.drawerScoreThisRound = 0;
+        const drawer = room.players.get(room.currentDrawerId);
+        if (drawer && room.drawerScoreThisRound < DRAWER_BONUS_CAP) {
             const drawerBonus = Math.round(room.settings.pointsForDrawer * (0.5 + 0.5 * timeRatio));
-            if (room.drawerScoreThisRound < 160) {
-                const addScore = Math.min(drawerBonus, 160 - room.drawerScoreThisRound);
-                drawer.score += addScore;
-                room.drawerScoreThisRound += addScore;
-            }
+            const add = Math.min(drawerBonus, DRAWER_BONUS_CAP - room.drawerScoreThisRound);
+            drawer.score += add;
+            room.drawerScoreThisRound += add;
         }
 
         const rank = room.guessedThisRound.size;
-
-        console.log(`[DRAW] ${player.name} guessed correctly in room ${room.code} (rank ${rank})`);
+        this.log(`${player.name} guessed correctly in room ${room.code} (rank ${rank})`);
 
         return {
             success: true,
             correct: true,
-            points: points,
-            rank: rank,
-            totalGuessers: room.guessedThisRound.size,
-            totalPlayers: room.players.size - 1 // Exclude drawer
+            points,
+            rank,
+            word: room.currentWord.word,
+            allGuessed: this.allGuessed(room)
         };
     }
 
-    // Normalize text for comparison
-    normalizeText(text) {
-        return text
-            .toLowerCase()
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '') // Remove accents
-            .replace(/[^a-z0-9]/g, '') // Remove special chars
-            .trim();
-    }
-
-    // Levenshtein distance for spelling detection
     levenshteinDistance(a, b) {
         const matrix = [];
-        for (let i = 0; i <= b.length; i++) {
-            matrix[i] = [i];
-        }
-        for (let j = 0; j <= a.length; j++) {
-            matrix[0][j] = j;
-        }
+        for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+        for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
         for (let i = 1; i <= b.length; i++) {
             for (let j = 1; j <= a.length; j++) {
                 if (b.charAt(i - 1) === a.charAt(j - 1)) {
                     matrix[i][j] = matrix[i - 1][j - 1];
                 } else {
-                    matrix[i][j] = Math.min(
-                        matrix[i - 1][j - 1] + 1,
-                        matrix[i][j - 1] + 1,
-                        matrix[i - 1][j] + 1
-                    );
+                    matrix[i][j] = Math.min(matrix[i - 1][j - 1] + 1, matrix[i][j - 1] + 1, matrix[i - 1][j] + 1);
                 }
             }
         }
         return matrix[b.length][a.length];
     }
 
-    // Add drawing stroke to history — B8 limité à CANVAS_HISTORY_MAX
     addStroke(roomCode, stroke) {
         const room = this.rooms.get(roomCode);
-        if (!room) return;
-        if (room.canvasHistory.length >= CANVAS_HISTORY_MAX) {
-            room.canvasHistory.shift(); // retire le plus vieux
-        }
+        if (!room || !stroke || typeof stroke !== 'object') return;
+        if (room.canvasHistory.length >= CANVAS_HISTORY_MAX) room.canvasHistory.shift();
         room.canvasHistory.push(stroke);
     }
 
-    // Clear canvas
     clearCanvas(roomCode) {
         const room = this.rooms.get(roomCode);
-        if (!room) return;
-        room.canvasHistory = [];
+        if (room) room.canvasHistory = [];
     }
 
     async skipWord(roomCode, playerId) {
         const room = this.rooms.get(roomCode);
         if (!room) return { error: 'Salon introuvable' };
         if (room.gameState !== 'PLAYING') return { error: 'Partie non en cours' };
-        if (this.getCurrentDrawerId(roomCode) !== playerId) {
-            return { error: 'Ce n\'est pas votre tour de dessiner' };
+        if (room.currentDrawerId !== playerId) return { error: 'Ce n\'est pas votre tour de dessiner' };
+
+        const newWord = await getRandomWord(room.settings.categories, Array.from(room.usedWords));
+        // La manche a pu se terminer pendant le tirage (await) : on ne touche à rien.
+        if (room.gameState !== 'PLAYING' || room.currentDrawerId !== playerId) {
+            return { error: 'La manche est terminée' };
         }
+        if (!newWord) return { error: 'Aucun autre mot disponible' };
 
         const drawer = room.players.get(playerId);
-        if (drawer) {
-            drawer.score = Math.max(0, drawer.score - 40);
-            if (room.drawerScoreThisRound !== undefined) {
-                room.drawerScoreThisRound = Math.max(0, room.drawerScoreThisRound - 40);
-            }
-        }
+        if (drawer) drawer.score = Math.max(0, drawer.score - SKIP_PENALTY);
 
-        if (!room.usedWords) room.usedWords = new Set();
-        const newWord = await getRandomWord(room.settings.categories, Array.from(room.usedWords));
         room.currentWord = newWord;
-        if (newWord) room.usedWords.add(newWord.word);
+        room.usedWords.add(newWord.word);
+        room.revealedIdx = [];
         room.canvasHistory = [];
 
         return {
             success: true,
             word: newWord,
+            wordMask: this.buildMask(room),
             drawerScore: drawer ? drawer.score : 0,
             players: this.getPlayersInRoom(roomCode)
         };
     }
 
-    endRound(roomCode) {
+    endRound(roomCode, { drawerLeft = false } = {}) {
         const room = this.rooms.get(roomCode);
         if (!room) return { error: 'Salon introuvable' };
-
-        if (room.gameState === 'ROUND_END') {
-            // Already ended, return current state
-            return {
-                success: true,
-                alreadyEnded: true,
-                word: room.currentWord,
-                guessers: Array.from(room.guessedThisRound),
-                currentRound: room.currentRound,
-                totalRounds: room.totalRounds
-            };
-        }
-
-        if (room.gameState !== 'PLAYING') {
-            return { error: `Cannot end round: game is in ${room.gameState} state` };
-        }
+        if (room.gameState === 'ROUND_END') return { success: true, alreadyEnded: true, ...room.lastRoundEnd };
+        if (room.gameState !== 'PLAYING') return { error: `Cannot end round: game is in ${room.gameState} state` };
 
         room.gameState = 'ROUND_END';
-
-        // Mark that drawer has drawn
-        const drawerId = this.getCurrentDrawerId(roomCode);
+        const drawerId = room.currentDrawerId;
         const drawer = room.players.get(drawerId);
-        if (drawer) {
-            drawer.timesDrawn++;
-        }
+        if (drawer) drawer.timesDrawn++;
 
-        // Compile results
-        const results = [];
-        for (const player of room.players.values()) {
-            results.push({
-                id: player.id,
-                name: player.name,
-                avatar: player.avatar,
-                score: player.score,
-                guessedThisRound: room.guessedThisRound.has(player.id),
-                wasDrawer: player.id === drawerId
-            });
-        }
+        const results = Array.from(room.players.values()).map(p => ({
+            id: p.id,
+            name: p.name,
+            avatar: p.avatar,
+            score: p.score,
+            roundPoints: p.score - (room.roundStartScores[p.id] ?? p.score),
+            guessedThisRound: room.guessedThisRound.has(p.id),
+            wasDrawer: p.id === drawerId,
+            disconnected: !!p.disconnected
+        }));
         results.sort((a, b) => b.score - a.score);
 
-        console.log(`[DRAW] Round ${room.currentRound} ended in room ${roomCode}. Word was: ${room.currentWord.word}`);
-
-        return {
-            success: true,
+        room.lastRoundEnd = {
             word: room.currentWord,
-            results: results,
+            results,
             guessersCount: room.guessedThisRound.size,
+            guessersTotal: this.activeGuessers(room).length,
+            drawerName: drawer?.name || '',
             currentRound: room.currentRound,
-            totalRounds: room.totalRounds
+            totalRounds: room.totalRounds,
+            isLastRound: room.currentRound >= room.totalRounds,
+            drawerLeft
         };
+        this.log(`Round ${room.currentRound} ended in room ${roomCode}. Word was: ${room.currentWord?.word}`);
+        return { success: true, ...room.lastRoundEnd };
     }
 
     async nextRound(roomCode) {
         const room = this.rooms.get(roomCode);
         if (!room) return { error: 'Salon introuvable' };
-
-        room.currentRound++;
-
-        // Check if game over
-        if (room.currentRound > room.totalRounds) {
-            room.gameState = 'GAME_END';
-
-            const finalResults = [];
-            for (const player of room.players.values()) {
-                finalResults.push({
-                    id: player.id,
-                    name: player.name,
-                    avatar: player.avatar,
-                    score: player.score,
-                    wordsGuessed: player.wordsGuessed,
-                    timesDrawn: player.timesDrawn,
-                    correctGuesses: player.correctGuesses
-                });
-            }
-            finalResults.sort((a, b) => b.score - a.score);
-
-            return {
-                gameOver: true,
-                results: finalResults,
-                awards: this.calculateAwards(roomCode)
-            };
+        // Garde-fou : deux appels concurrents (hôte + minuteur) ne doivent pas
+        // sauter une manche.
+        if (room.gameState !== 'ROUND_END') return { error: 'La manche n\'est pas terminée' };
+        // Le tirage du mot est asynchrone : sans verrou, un second appel passerait
+        // le test d'état ci-dessus et sauterait une manche.
+        if (room.transitioning) return { error: 'Manche suivante déjà en préparation' };
+        room.transitioning = true;
+        try {
+            return await this.advanceRound(room);
+        } finally {
+            room.transitioning = false;
         }
+    }
 
-        // Prepare next round
-        room.gameState = 'PLAYING';
+    async advanceRound(room) {
+        const roomCode = room.code;
+        room.currentRound++;
+        // Saute les tours des joueurs partis ou absents : un dessinateur absent,
+        // c'est une manche entière où personne ne peut rien faire.
+        while (room.currentRound <= room.drawQueue.length) {
+            const candidate = room.players.get(room.drawQueue[room.currentRound - 1]);
+            if (candidate && !candidate.disconnected) break;
+            room.drawQueue.splice(room.currentRound - 1, 1);
+        }
+        room.totalRounds = room.drawQueue.length;
+
+        if (room.currentRound > room.totalRounds) return this.finishGame(room);
+
         room.currentDrawerId = room.drawQueue[room.currentRound - 1];
-        if (!room.usedWords) room.usedWords = new Set();
-        room.drawerScoreThisRound = 0;
+        if (!(await this.prepareRound(room))) return this.finishGame(room);
+        room.gameState = 'PLAYING';
+        this.touch(room);
+        this.log(`Round ${room.currentRound} started in room ${roomCode}. Drawer: ${room.players.get(room.currentDrawerId)?.name}`);
+        return this.roundPayload(room);
+    }
 
-        const wordData = await getRandomWord(room.settings.categories, Array.from(room.usedWords));
-        room.currentWord = wordData;
-        if (wordData) room.usedWords.add(wordData.word);
-
-        room.roundStartTime = Date.now();
-        room.canvasHistory = [];
-        room.guessedThisRound = new Set();
-
-        const drawerId = room.currentDrawerId;
-
-        console.log(`[DRAW] Round ${room.currentRound} started. DrawerIndex: ${room.currentRound - 1}, DrawOrder: ${JSON.stringify(room.drawOrder)}, Drawer: ${room.players.get(drawerId)?.name}`);
-
-        return {
-            success: true,
-            round: room.currentRound,
-            totalRounds: room.totalRounds,
-            drawerId: drawerId,
-            drawerName: room.players.get(drawerId)?.name,
-            word: room.currentWord,
-            timePerRound: room.timePerRound,
-            roundStartTime: room.roundStartTime
-        };
+    finishGame(room) {
+        room.gameState = 'GAME_END';
+        room.gameEndTime = Date.now();
+        room.nextRoundAt = null;
+        room.currentRound = Math.min(room.currentRound, room.totalRounds);
+        const results = Array.from(room.players.values()).map(p => ({
+            id: p.id,
+            name: p.name,
+            avatar: p.avatar,
+            score: p.score,
+            wordsGuessed: p.wordsGuessed,
+            timesDrawn: p.timesDrawn,
+            correctGuesses: p.correctGuesses
+        })).sort((a, b) => b.score - a.score);
+        room.finalPayload = { results, awards: this.calculateAwards(room.code) };
+        return { gameOver: true, ...room.finalPayload };
     }
 
     restartGame(roomCode) {
         const room = this.rooms.get(roomCode);
         if (!room) return { error: 'Salon introuvable' };
+        this.clearTimers(room);
 
-        room.gameState = 'LOBBY';
-        room.currentRound = 0;
-        room.currentDrawerIndex = 0;
-        room.currentDrawerId = null;
-        room.currentWord = null;
-        room.canvasHistory = [];
-        room.guessedThisRound = new Set();
-        room.usedWords = new Set();
-        room.drawerScoreThisRound = 0;
-        room.drawOrder = [...room.players.keys()];
-        room.drawQueue = [];
+        // Les absents ne repartent pas : ils bloqueraient le lancement et
+        // recevraient des tours qu'ils ne joueraient jamais. Ils pourront revenir.
+        for (const [id, p] of room.players) {
+            if (p.disconnected) room.players.delete(id);
+        }
+
+        Object.assign(room, {
+            gameState: 'LOBBY',
+            currentRound: 0,
+            currentDrawerId: null,
+            currentWord: null,
+            revealedIdx: [],
+            canvasHistory: [],
+            guessedThisRound: new Set(),
+            usedWords: new Set(),
+            drawerScoreThisRound: 0,
+            roundStartScores: {},
+            drawOrder: [...room.players.keys()],
+            drawQueue: [],
+            totalRounds: 0,
+            lastRoundEnd: null,
+            finalPayload: null,
+            nextRoundAt: null,
+            gameEndTime: null
+        });
 
         for (const player of room.players.values()) {
             player.score = 0;
             player.wordsGuessed = 0;
             player.timesDrawn = 0;
             player.correctGuesses = 0;
-            player.disconnected = false;
         }
-
         return { success: true };
+    }
+
+    /** Retire les tours à venir d'un joueur (le tour en cours reste : il est déjà joué). */
+    dropFutureTurns(room, playerId) {
+        const current = room.currentRound - 1;
+        room.drawQueue = (room.drawQueue || []).filter((id, idx) => id !== playerId || idx <= current);
+        room.totalRounds = room.drawQueue.length;
     }
 
     kickPlayer(roomCode, playerId) {
         const room = this.rooms.get(roomCode);
         if (!room) return { error: 'Salon introuvable' };
+        if (!room.players.has(playerId)) return { error: 'Joueur introuvable' };
 
-        if (room.players.has(playerId)) {
-            room.players.delete(playerId);
-            room.drawOrder = room.drawOrder.filter(id => id !== playerId);
-            if (room.drawQueue) {
-                room.drawQueue = room.drawQueue.filter((id, idx) => id !== playerId || idx < room.currentRound - 1);
-                room.totalRounds = room.drawQueue.length;
-            }
-            return { success: true };
+        const wasDrawer = room.gameState === 'PLAYING' && room.currentDrawerId === playerId;
+        room.players.delete(playerId);
+        room.drawOrder = room.drawOrder.filter(id => id !== playerId);
+        if (room.gameState === 'LOBBY') {
+            room.drawQueue = [];
+        } else {
+            this.dropFutureTurns(room, playerId);
         }
-        return { error: 'Joueur introuvable' };
+        this.touch(room);
+        return { success: true, wasDrawer };
     }
 
+    /**
+     * Perte d'une socket. En partie, le joueur est seulement marqué absent :
+     * il garde ses points ET ses tours de dessin s'il revient (téléphone en
+     * veille, wifi du bar). Ses tours sont sautés s'il est absent au moment de
+     * dessiner (cf. nextRound).
+     */
     removePlayer(playerId) {
         for (const [code, room] of this.rooms) {
             if (room.hostId === playerId) {
-                // On NE supprime pas la room tout de suite : le contrôleur applique une
-                // période de grâce (90s) pendant laquelle l'hôte peut se reconnecter
-                // (draw-host-reconnect). La suppression réelle est faite par le timer.
                 room.hostDisconnected = true;
                 return { roomCode: code, room, isHost: true };
             }
-
-            if (room.players.has(playerId)) {
-                if (room.gameState !== 'LOBBY') {
-                    const player = room.players.get(playerId);
-                    player.disconnected = true;
-
-                    // If current drawer disconnects, we might need to skip
-                    const isCurrentDrawer = this.getCurrentDrawerId(code) === playerId;
-
-                    if (room.drawQueue) {
-                        room.drawQueue = room.drawQueue.filter((id, idx) => id !== playerId || idx < room.currentRound - 1);
-                        room.totalRounds = room.drawQueue.length;
-                    }
-
-                    return {
-                        roomCode: code,
-                        room,
-                        isHost: false,
-                        type: 'disconnected',
-                        player,
-                        wasDrawer: isCurrentDrawer
-                    };
-                }
-
-                room.players.delete(playerId);
-                room.drawOrder = room.drawOrder.filter(id => id !== playerId);
-                if (room.drawQueue) {
-                    room.drawQueue = room.drawQueue.filter(id => id !== playerId);
-                    room.totalRounds = room.drawQueue.length;
-                }
-                return { roomCode: code, room, isHost: false, type: 'left' };
+            if (room.remoteIds?.includes(playerId)) {
+                room.remoteIds = room.remoteIds.filter(id => id !== playerId);
+                return null;
             }
+            if (!room.players.has(playerId)) continue;
+
+            const player = room.players.get(playerId);
+            if (room.gameState !== 'LOBBY') {
+                player.disconnected = true;
+                return {
+                    roomCode: code,
+                    room,
+                    isHost: false,
+                    type: 'disconnected',
+                    player,
+                    wasDrawer: room.gameState === 'PLAYING' && room.currentDrawerId === playerId
+                };
+            }
+
+            room.players.delete(playerId);
+            room.drawOrder = room.drawOrder.filter(id => id !== playerId);
+            return { roomCode: code, room, isHost: false, type: 'left', player };
         }
         return null;
     }
 
-    /** Draw Up expose l'objet joueur complet (statistiques de manche incluses). */
+    /** Draw Me expose l'objet joueur public (statistiques incluses, sans clientId). */
     describePlayer(p) {
-        return p;
+        const { clientId: _hidden, ...pub } = p;
+        return pub;
     }
 
-    /** Variante non destructive : Draw Up mélange des tableaux qu'il réutilise. */
+    /** Variante non destructive : Draw Me mélange des tableaux qu'il réutilise. */
     shuffleArray(array) {
         const arr = [...array];
         for (let i = arr.length - 1; i > 0; i--) {
@@ -584,6 +675,20 @@ class DrawGameManager extends RoomBase {
         return arr;
     }
 
+    clearTimers(room) {
+        if (!room?.timers) return;
+        for (const key of Object.keys(room.timers)) {
+            const t = room.timers[key];
+            if (Array.isArray(t)) t.forEach(clearTimeout);
+            else if (t) clearTimeout(t);
+        }
+        room.timers = {};
+    }
+
+    onRoomDisposed(room) {
+        this.clearTimers(room);
+    }
+
     calculateAwards(roomCode) {
         const room = this.rooms.get(roomCode);
         if (!room) return [];
@@ -591,7 +696,6 @@ class DrawGameManager extends RoomBase {
         const players = Array.from(room.players.values());
         const awards = [];
 
-        // Best guesser
         const bestGuesser = players.reduce((best, p) =>
             p.correctGuesses > (best?.correctGuesses || 0) ? p : best, null);
         if (bestGuesser) {
@@ -606,8 +710,6 @@ class DrawGameManager extends RoomBase {
             });
         }
 
-        // Best artist (drawer whose rounds had most guesses - would need to track this)
-        // For now, give to whoever has highest score relative to times drawn
         const artistScores = players.map(p => ({
             ...p,
             artistScore: p.timesDrawn > 0 ? p.score / p.timesDrawn : 0

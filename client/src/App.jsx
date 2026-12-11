@@ -26,6 +26,7 @@ import GeoRemoteView from './components/Geo/GeoRemoteView';
 import DrawSelectPage from './pages/draw/DrawSelectPage';
 import DrawHostView from './components/Draw/DrawHostView';
 import DrawPlayerView from './components/Draw/DrawPlayerView';
+import DrawRemoteView from './components/Draw/DrawRemoteView';
 
 // Fake Artist
 import FakeArtistSelectPage from './pages/fakeArtist/FakeArtistSelectPage';
@@ -113,6 +114,7 @@ function App() {
           <Route path="/draw/host" element={<DrawHostView />} />
           <Route path="/draw/play" element={<DrawPlayerView />} />
           <Route path="/draw/play/:roomCode" element={<DrawPlayerView />} />
+          <Route path="/draw/remote/:roomCode" element={<DrawRemoteView />} />
 
           {/* Fake Artist */}
           <Route path="/fakeartist" element={<FakeArtistSelectPage />} />

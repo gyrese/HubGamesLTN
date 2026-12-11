@@ -9,6 +9,7 @@ const SUITES = [
     ['Socle RoomBase', 'roombase.js'],
     ['Cycle de vie des 8 jeux', 'regression.js'],
     ['Fake Artist — partie complète', 'fakeartist-game.js'],
+    ['Draw Me — partie complète et reconnexions', 'draw-game.js'],
     ['Passeport de soirée', 'hub.js'],
     ['Dance Dance — rythme et anti-triche', 'dance.js'],
     ['Dance Dance — partie complète', 'dance-game.js']

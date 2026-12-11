@@ -1,9 +1,18 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { socket } from '../../socket';
-import { playCountdownSound, playSuccessSound, playFailSound, playWinnerSound } from '../../utils/audio';
-import { BRUSHES, renderStroke, renderAction, createSurface } from './drawEngine';
+import { playCountdownSound, playSuccessSound } from '../../utils/audio';
+import { BRUSHES, renderStroke, renderAction, createSurface, canvasPixelRatio } from './drawEngine';
+import WordMask from './WordMask';
 import './DrawStyles.css';
+
+const SESSION_KEY = 'draw-session';
+const patchSession = (patch) => {
+    try {
+        const session = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+        if (session) localStorage.setItem(SESSION_KEY, JSON.stringify({ ...session, ...patch }));
+    } catch { /* stockage indisponible */ }
+};
 
 // Avatars partagés avec GeoTrackr (60 webp)
 const ALL_AVATARS = Array.from({ length: 60 }, (_, i) => `/avatars/avatar_${i + 1}.webp`);
@@ -64,6 +73,32 @@ function DrawPlayerView() {
     const [finalResults, setFinalResults] = useState([]);
     const [awards, setAwards] = useState([]);
 
+    const [wordMask, setWordMask] = useState('');
+    const [roundEnd, setRoundEnd] = useState(null);       // payload de fin de manche
+    const [nextRoundIn, setNextRoundIn] = useState(0);    // secondes avant la manche suivante
+    const nextRoundAtRef = useRef(null);
+    const [toast, setToast] = useState(null);             // { text, tone }
+    const toastTimerRef = useRef(null);
+    const [drawerAway, setDrawerAway] = useState('');     // nom du dessinateur déconnecté
+    const [historyLen, setHistoryLen] = useState(0);      // pour l'état du bouton Annuler
+    const [confirmClear, setConfirmClear] = useState(false);
+    const confirmClearTimerRef = useRef(null);
+
+    const showToast = (text, tone = 'lime') => {
+        setToast({ text, tone, id: Date.now() });
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = setTimeout(() => setToast(null), 2600);
+    };
+
+    // Retour à l'écran d'accueil (salon fermé, expulsion…)
+    const leaveToJoin = (message) => {
+        setIsJoined(false);
+        setGameState('LOBBY');
+        setError(message);
+        if (timerRef.current) clearInterval(timerRef.current);
+        patchSession({ isJoined: false });
+    };
+
     const canvasRef = useRef(null);
     const canvasContextRef = useRef(null);
     const timerRef = useRef(null);
@@ -78,8 +113,13 @@ function DrawPlayerView() {
     const liveEmitTimerRef = useRef(null);
 
     // Reuse doJoin for mount, manually joining, and silent socket reconnects
+    // Une seule demande d'entrée à la fois : au chargement, le montage ET la
+    // connexion du socket déclenchent chacun une reprise de session.
+    const joiningRef = useRef(false);
     const doJoin = (code, name, userAvatar, silent = false) => {
         if (!name.trim() || !code.trim()) return;
+        if (joiningRef.current && silent) return;
+        joiningRef.current = true;
         if (!silent) setError('');
         
         socket.emit('draw-join-room', { 
@@ -87,50 +127,61 @@ function DrawPlayerView() {
             playerName: name.trim(), 
             avatar: userAvatar 
         }, (response) => {
+            joiningRef.current = false;
             if (response.error) {
                 if (!silent) {
                     setError(response.error);
-                    localStorage.removeItem('draw-session');
+                    if (response.error === 'Salon introuvable') patchSession({ isJoined: false });
+                } else if (response.error === 'Salon introuvable') {
+                    // Le salon a été fermé pendant notre absence : inutile de rester
+                    // bloqué. Le code est vidé pour saisir celui du nouveau salon.
+                    leaveToJoin('Ce salon est fermé. Entre le code affiché sur l\'écran.');
+                    setRoomCode('');
                 }
-            } else {
-                setIsJoined(true);
-                localStorage.setItem('draw-session', JSON.stringify({ 
-                    name: name.trim(), 
-                    avatar: userAvatar, 
-                    roomCode: code.toUpperCase(), 
-                    isJoined: true 
-                }));
-                
-                if (response.gameState === 'PLAYING') {
-                    setGameState('PLAYING');
-                    setCurrentRound(response.currentRound);
-                    setTotalRounds(response.totalRounds);
-                    setDrawerName(response.currentDrawerName || '');
-                    if (response.currentWord) {
-                        setWordCategory(response.currentWord.category);
-                        setWordLength(response.currentWord.wordLength);
-                    }
-                    setTimePerRound(response.timePerRound);
-                    setIsDrawer(response.currentDrawerId === socket.id);
-                    
-                    if (response.hasGuessed) {
-                        setHasGuessed(true);
-                    }
-                    if (response.myScore !== undefined) {
-                        setMyScore(response.myScore);
-                    }
-
-                    if (response.canvasHistory) {
-                        setTimeout(() => {
-                            clearCanvas(true);
-                            response.canvasHistory.forEach(s => drawStroke(s, true));
-                        }, 100);
-                    }
-                    startTimer(response.timePerRound, response.roundStartTime);
-                } else {
-                    setGameState(response.gameState || 'LOBBY');
-                }
+                return;
             }
+
+            setIsJoined(true);
+            setError('');
+            localStorage.setItem(SESSION_KEY, JSON.stringify({
+                name: name.trim(),
+                avatar: userAvatar,
+                roomCode: code.toUpperCase(),
+                isJoined: true
+            }));
+
+            // Instantané commun (arrivée, retour après veille, rechargement)
+            const state = response.gameState || 'LOBBY';
+            setCurrentRound(response.currentRound || 0);
+            setTotalRounds(response.totalRounds || 0);
+            if (response.timePerRound) setTimePerRound(response.timePerRound);
+            setDrawerName(response.currentDrawerName || '');
+            setWordCategory(response.wordCategory || '');
+            setWordLength(response.wordLength || 0);
+            setWordMask(response.wordMask || '');
+            if (typeof response.myScore === 'number') setMyScore(response.myScore);
+            setDrawerAway('');
+
+            if (state === 'PLAYING') {
+                setIsDrawer(!!response.isDrawer);
+                setMyWord(response.isDrawer ? response.myWord : null);
+                setHasGuessed(!!response.hasGuessed);
+                if (!response.hasGuessed) setGuessResult(null);
+                // L'historique arrive avant le premier layout du canvas : on le met
+                // en file, l'initialisation du canvas le rejouera.
+                strokesHistoryRef.current = [];
+                drawnStrokeIdsRef.current.clear();
+                liveStrokesRef.current.clear();
+                (response.canvasHistory || []).forEach(s => drawStroke(s, true));
+                redrawAll();
+                startTimer(response.timePerRound, response.roundStartTime);
+            } else if (state === 'ROUND_END' && response.roundEnd) {
+                applyRoundEnd({ ...response.roundEnd, nextRoundAt: response.nextRoundAt });
+            } else if (state === 'GAME_END' && response.gameOver) {
+                setFinalResults(response.gameOver.results || []);
+                setAwards(response.gameOver.awards || []);
+            }
+            setGameState(state);
         });
     };
 
@@ -191,49 +242,45 @@ function DrawPlayerView() {
     useEffect(() => {
         if (!isJoined) return;
 
-        const handleGameStarted = (data) => {
+        const handleRoundStart = (data) => {
             setGameState('PLAYING');
             setCurrentRound(data.round);
             setTotalRounds(data.totalRounds);
             setDrawerName(data.drawerName);
             setWordCategory(data.wordCategory);
             setWordLength(data.wordLength);
+            setWordMask(data.wordMask || '');
             setTimePerRound(data.timePerRound);
             setIsDrawer(data.drawerId === socket.id);
             setHasGuessed(false);
             setGuessResult(null);
+            setGuess('');
             setMyWord(null);
+            setRoundEnd(null);
+            setDrawerAway('');
+            setConfirmClear(false);
+            nextRoundAtRef.current = null;
             clearCanvas(true);
-            
+
             const elapsed = Date.now() - data.roundStartTime;
             if (elapsed < 3000) {
                 triggerRoundCountdown();
             }
             startTimer(data.timePerRound, data.roundStartTime);
         };
+        const handleGameStarted = handleRoundStart;
+        const handleNextRound = handleRoundStart;
 
         const handleYourWord = (data) => { setMyWord(data); setIsDrawer(true); };
+        const handleHint = (data) => { if (data?.wordMask) setWordMask(data.wordMask); };
 
-        const handleNextRound = (data) => {
-            setGameState('PLAYING');
-            setCurrentRound(data.round);
-            setTotalRounds(data.totalRounds);
-            setDrawerName(data.drawerName);
-            setWordCategory(data.wordCategory);
-            setWordLength(data.wordLength);
-            setTimePerRound(data.timePerRound);
-            setIsDrawer(data.drawerId === socket.id);
-            setHasGuessed(false);
-            setGuessResult(null);
-            setMyWord(null);
-            clearCanvas(true);
-
-            const elapsed = Date.now() - data.roundStartTime;
-            if (elapsed < 3000) {
-                triggerRoundCountdown();
-            }
-            startTimer(data.timePerRound, data.roundStartTime);
+        const handlePlayerGuessed = (data) => {
+            if (data.playerId === socket.id) return;
+            showToast(`${data.playerName} a trouvé !`, 'lime');
         };
+        const handleDrawerAway = (data) => setDrawerAway(data?.drawerName || 'Le dessinateur');
+        const handleDrawerBack = () => setDrawerAway('');
+        const handleHostGone = () => { leaveToJoin("L'hôte a fermé la partie."); setRoomCode(''); };
 
         const handleStroke = (stroke) => {
             // Le trait est finalisé : on abandonne sa version "en cours"
@@ -245,25 +292,22 @@ function DrawPlayerView() {
 
         const handleUndoStroke = () => {
             strokesHistoryRef.current.pop();
+            setHistoryLen(strokesHistoryRef.current.length);
             redrawAll();
         };
 
-        const handleWordSkipped = (data) => { 
-            setWordCategory(data.wordCategory); 
-            setWordLength(data.wordLength); 
-            clearCanvas(true); 
+        const handleWordSkipped = (data) => {
+            setWordCategory(data.wordCategory);
+            setWordLength(data.wordLength);
+            setWordMask(data.wordMask || '');
+            clearCanvas(true);
+            if (data.drawerName && !isDrawerRef.current) showToast(`${data.drawerName} change de mot`, 'amber');
         };
 
         const handleRoundEnded = (data) => {
-            setGameState('ROUND_END');
-            setRevealedWord(data.word);
             if (timerRef.current) clearInterval(timerRef.current);
-            const me = data.results.find(p => p.id === socket.id);
-            if (me) setMyScore(me.score);
-            if (data.drawerLeft) {
-                setError("Le dessinateur s'est déconnecté ! Passage au tour suivant...");
-                setTimeout(() => setError(''), 4000);
-            }
+            applyRoundEnd(data);
+            setGameState('ROUND_END');
         };
 
         const handleGameOver = (data) => {
@@ -271,18 +315,10 @@ function DrawPlayerView() {
             setFinalResults(data.results);
             setAwards(data.awards || []);
             if (timerRef.current) clearInterval(timerRef.current);
+            nextRoundAtRef.current = null;
             const me = data.results.find(p => p.id === socket.id);
             if (me) setMyScore(me.score);
-            
-            // Clean draw session on game over
-            const stored = localStorage.getItem('draw-session');
-            if (stored) {
-                try {
-                    const session = JSON.parse(stored);
-                    session.isJoined = false;
-                    localStorage.setItem('draw-session', JSON.stringify(session));
-                } catch {}
-            }
+            // La session reste active : l'hôte peut relancer une partie dans le même salon.
         };
 
         const handleGameRestarted = () => {
@@ -292,12 +328,15 @@ function DrawPlayerView() {
             setHasGuessed(false);
             setIsDrawer(false);
             setMyWord(null);
+            setRoundEnd(null);
+            setFinalResults([]);
+            setAwards([]);
+            patchSession({ isJoined: true });
         };
 
-        const handleKicked = () => { 
-            setIsJoined(false); 
-            setError('Vous avez été expulsé de la partie'); 
-            localStorage.removeItem('draw-session');
+        const handleKicked = () => {
+            leaveToJoin("Tu as été retiré de la partie par l'hôte.");
+            localStorage.removeItem(SESSION_KEY);
         };
 
         socket.on('draw-game-started', handleGameStarted);
@@ -312,8 +351,18 @@ function DrawPlayerView() {
         socket.on('draw-game-over', handleGameOver);
         socket.on('draw-game-restarted', handleGameRestarted);
         socket.on('draw-kicked', handleKicked);
+        socket.on('draw-hint', handleHint);
+        socket.on('draw-player-guessed', handlePlayerGuessed);
+        socket.on('draw-drawer-away', handleDrawerAway);
+        socket.on('draw-drawer-back', handleDrawerBack);
+        socket.on('draw-host-disconnected', handleHostGone);
 
         return () => {
+            socket.off('draw-hint', handleHint);
+            socket.off('draw-player-guessed', handlePlayerGuessed);
+            socket.off('draw-drawer-away', handleDrawerAway);
+            socket.off('draw-drawer-back', handleDrawerBack);
+            socket.off('draw-host-disconnected', handleHostGone);
             socket.off('draw-game-started', handleGameStarted);
             socket.off('draw-your-word', handleYourWord);
             socket.off('draw-next-round', handleNextRound);
@@ -328,6 +377,55 @@ function DrawPlayerView() {
             socket.off('draw-kicked', handleKicked);
         };
     }, [isJoined, roomCode]);
+
+    const isDrawerRef = useRef(false);
+    useEffect(() => { isDrawerRef.current = isDrawer; }, [isDrawer]);
+
+    const applyRoundEnd = (data) => {
+        setRoundEnd(data);
+        setRevealedWord(data.word);
+        setDrawerAway('');
+        const me = (data.results || []).find(p => p.id === socket.id);
+        if (me) setMyScore(me.score);
+        nextRoundAtRef.current = data.nextRoundAt || null;
+        setNextRoundIn(data.nextRoundAt ? Math.max(0, Math.ceil((data.nextRoundAt - Date.now()) / 1000)) : 0);
+    };
+
+    // Décompte de l'écran de fin de manche, calé sur l'horloge du serveur
+    useEffect(() => {
+        if (gameState !== 'ROUND_END') return;
+        const id = setInterval(() => {
+            const at = nextRoundAtRef.current;
+            setNextRoundIn(at ? Math.max(0, Math.ceil((at - Date.now()) / 1000)) : 0);
+        }, 250);
+        return () => clearInterval(id);
+    }, [gameState]);
+
+    // Écran toujours allumé pendant la partie : un téléphone qui se verrouille
+    // pendant qu'on regarde le dessin coupe la connexion.
+    useEffect(() => {
+        if (!isJoined || !('wakeLock' in navigator)) return;
+        let lock = null;
+        let cancelled = false;
+        const acquire = async () => {
+            if (cancelled || document.visibilityState !== 'visible') return;
+            if (lock && !lock.released) return;
+            try { lock = await navigator.wakeLock.request('screen'); } catch { /* refusé : tant pis */ }
+        };
+        const onVisible = () => { if (document.visibilityState === 'visible') acquire(); };
+        acquire();
+        document.addEventListener('visibilitychange', onVisible);
+        return () => {
+            cancelled = true;
+            document.removeEventListener('visibilitychange', onVisible);
+            if (lock) lock.release().catch(() => {});
+        };
+    }, [isJoined]);
+
+    useEffect(() => () => {
+        if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+        if (confirmClearTimerRef.current) clearTimeout(confirmClearTimerRef.current);
+    }, []);
 
     const triggerRoundCountdown = () => {
         setCountdownVal(3);
@@ -354,7 +452,9 @@ function DrawPlayerView() {
 
         const initCanvas = (w, h) => {
             if (w < 10 || h < 10) return;
-            const iw = Math.round(w), ih = Math.round(h);
+            // Résolution native de l'écran (plafonnée à 2×) : trait net sur mobile.
+            const dpr = canvasPixelRatio();
+            const iw = Math.round(w * dpr), ih = Math.round(h * dpr);
             // Si la taille n'a pas réellement changé, ne pas réinitialiser (éviter d'effacer le canvas)
             if (canvasContextRef.current && canvas.width === iw && canvas.height === ih) return;
             canvas.width = iw;
@@ -458,6 +558,7 @@ function DrawPlayerView() {
                 drawnStrokeIdsRef.current.add(actionId);
             }
             strokesHistoryRef.current.push(action);
+            setHistoryLen(strokesHistoryRef.current.length);
         }
         if (action.id) liveStrokesRef.current.delete(action.id);
         // Canvas pas encore dimensionné (historique reçu à la reconnexion, avant
@@ -490,6 +591,7 @@ function DrawPlayerView() {
             strokesHistoryRef.current = [];
             drawnStrokeIdsRef.current.clear();
             liveStrokesRef.current.clear();
+            setHistoryLen(0);
         }
         rebuildBase();
         scheduleCompose();
@@ -570,7 +672,7 @@ function DrawPlayerView() {
         currentStrokeRef.current = {
             id: newActionId(),
             color: isEraser ? '#ffffff' : selectedColor,
-            size: isEraser ? Math.max(brushSize, 30) : brushSize,
+            size: isEraser ? Math.max(brushSize * 2, 10) : brushSize,
             brush: isEraser ? 'pen' : tool,
             points: [coords]
         };
@@ -609,64 +711,76 @@ function DrawPlayerView() {
         }
     };
 
-    const handleClearCanvas = () => { 
-        clearCanvas(true); 
-        socket.emit('draw-clear', { roomCode }); 
+    // « Tout effacer » demande un second appui : sur téléphone il est à un
+    // doigt de « Annuler », et un dessin perdu en pleine manche ne revient pas.
+    const handleClearCanvas = () => {
+        if (!confirmClear) {
+            setConfirmClear(true);
+            if (confirmClearTimerRef.current) clearTimeout(confirmClearTimerRef.current);
+            confirmClearTimerRef.current = setTimeout(() => setConfirmClear(false), 2500);
+            return;
+        }
+        if (confirmClearTimerRef.current) clearTimeout(confirmClearTimerRef.current);
+        setConfirmClear(false);
+        clearCanvas(true);
+        socket.emit('draw-clear', { roomCode });
     };
 
     const handleUndo = () => {
         if (!isDrawer) return;
         if (strokesHistoryRef.current.length > 0) {
             strokesHistoryRef.current.pop();
+            setHistoryLen(strokesHistoryRef.current.length);
             redrawAll();
             socket.emit('draw-undo', { roomCode });
         }
     };
 
+    const [skipping, setSkipping] = useState(false);
     const handleSkipWord = () => {
+        if (skipping) return;
+        setSkipping(true);
         socket.emit('draw-skip-word', { roomCode }, (r) => {
-            if (r.success) { 
-                setMyWord({ word: r.word, category: r.category, hint: r.hint }); 
+            setSkipping(false);
+            if (r?.success) {
+                setMyWord({ word: r.word, category: r.category, hint: r.hint });
                 clearCanvas(true);
-                if (r.myScore !== undefined) {
-                    setMyScore(r.myScore);
-                    const stored = localStorage.getItem('draw-session');
-                    if (stored) {
-                        try {
-                            const session = JSON.parse(stored);
-                            session.myScore = r.myScore;
-                            localStorage.setItem('draw-session', JSON.stringify(session));
-                        } catch {}
-                    }
-                }
+                if (typeof r.myScore === 'number') setMyScore(r.myScore);
+            } else if (r?.error) {
+                showToast(r.error, 'red');
             }
         });
     };
 
+    const guessFeedbackTimerRef = useRef(null);
+    const flashGuessFeedback = (result) => {
+        setGuessResult(result);
+        setShakeGuess(true);
+        if (guessFeedbackTimerRef.current) clearTimeout(guessFeedbackTimerRef.current);
+        guessFeedbackTimerRef.current = setTimeout(() => { setShakeGuess(false); setGuessResult(null); }, 1600);
+    };
+
     const submitGuess = () => {
-        if (!guess.trim() || hasGuessed || countdownVal > 0) return;
-        socket.emit('draw-submit-guess', { roomCode, guess: guess.trim() }, (r) => {
+        const text = guess.trim();
+        if (!text || hasGuessed || countdownVal > 0) return;
+        setGuess('');
+        // Garde le clavier ouvert : on enchaîne les propositions sans retaper sur le champ.
+        guessInputRef.current?.focus();
+        socket.emit('draw-submit-guess', { roomCode, guess: text }, (r) => {
+            if (!r) return;
             if (r.correct) {
                 setHasGuessed(true);
-                setGuessResult({ correct: true, points: r.points, rank: r.rank });
+                setGuessResult({ correct: true, points: r.points, rank: r.rank, word: r.word });
                 setMyScore(prev => prev + r.points);
                 playSuccessSound();
-                
-                // Update score in local storage
-                const stored = localStorage.getItem('draw-session');
-                if (stored) {
-                    try {
-                        const session = JSON.parse(stored);
-                        session.myScore = myScore + r.points;
-                        localStorage.setItem('draw-session', JSON.stringify(session));
-                    } catch {}
-                }
+                if (navigator.vibrate) navigator.vibrate([30, 40, 60]);
             } else if (r.closeMatch) {
-                setGuessResult({ closeMatch: true, message: r.message });
-                setShakeGuess(true);
-                setTimeout(() => { setShakeGuess(false); setGuessResult(null); }, 1500);
+                setGuess(text); // on laisse corriger la faute plutôt que tout retaper
+                flashGuessFeedback({ closeMatch: true, message: r.message });
+                if (navigator.vibrate) navigator.vibrate(20);
+            } else if (!r.error) {
+                flashGuessFeedback({ wrong: true, guess: text });
             }
-            setGuess('');
         });
     };
 
@@ -714,9 +828,10 @@ function DrawPlayerView() {
                                 className="dr-input dr-mono text-center text-xl uppercase tracking-[0.3em] py-2.5"
                                 placeholder="ABCDE1"
                                 value={roomCode}
-                                onChange={(e) => !urlRoomCode && setRoomCode(e.target.value.toUpperCase())}
+                                onChange={(e) => setRoomCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))}
                                 maxLength={6}
-                                readOnly={!!urlRoomCode}
+                                autoComplete="off"
+                                autoCapitalize="characters"
                             />
                         </div>
                         <div className="flex flex-col gap-1.5">
@@ -727,7 +842,8 @@ function DrawPlayerView() {
                                 placeholder="Picasso"
                                 value={playerName}
                                 onChange={(e) => setPlayerName(e.target.value)}
-                                maxLength={20}
+                                maxLength={14}
+                                autoComplete="nickname"
                                 onKeyDown={(e) => e.key === 'Enter' && joinRoom()}
                             />
                         </div>
@@ -809,6 +925,21 @@ function DrawPlayerView() {
         );
     }
 
+    const toastColors = {
+        lime: { bg: 'rgba(74,222,128,0.16)', border: 'rgba(74,222,128,0.5)', color: 'var(--dr-lime)' },
+        amber: { bg: 'rgba(251,191,36,0.16)', border: 'rgba(251,191,36,0.5)', color: 'var(--dr-amber)' },
+        red: { bg: 'rgba(251,85,112,0.16)', border: 'rgba(251,85,112,0.5)', color: 'var(--dr-red)' },
+    };
+    const toastEl = toast && (
+        <div key={toast.id} className="absolute left-1/2 -translate-x-1/2 z-40 pointer-events-none dr-pop"
+            style={{ top: 'calc(max(env(safe-area-inset-top), 6px) + 44px)' }}>
+            <div className="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap backdrop-blur-md border"
+                style={{ background: toastColors[toast.tone]?.bg, borderColor: toastColors[toast.tone]?.border, color: toastColors[toast.tone]?.color }}>
+                {toast.text}
+            </div>
+        </div>
+    );
+
     // ── PLAYING — DESSINATEUR ─────────────────────────────────────────
     if (gameState === 'PLAYING' && isDrawer) {
         return (
@@ -823,44 +954,53 @@ function DrawPlayerView() {
                 {countdownVal > 0 && (
                     <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#08080F]/90 backdrop-blur-md">
                         <div key={countdownVal} className="dr-countdown text-[6rem] leading-none">{countdownVal}</div>
-                        <div className="dr-h text-base mt-2 text-[color:var(--dr-muted)]">Prépare-toi à dessiner !</div>
+                        <div className="dr-h text-base mt-2 text-[color:var(--dr-muted)]">Prépare-toi à dessiner…</div>
+                        {myWord && (
+                            <div className="mt-5 px-5 py-3 rounded-2xl text-center max-w-[90%]"
+                                style={{ background: 'var(--dr-grad)', boxShadow: 'var(--dr-glow-v)' }}>
+                                <div className="dr-h text-3xl text-white leading-tight">{myWord.word}</div>
+                                {myWord.hint && <div className="text-xs text-white/85 mt-1">{myWord.hint}</div>}
+                            </div>
+                        )}
                     </div>
                 )}
 
-                {/* Top Bar: Timer & Word Banner Combined */}
-                <div className="flex items-center justify-between gap-2 px-1 py-1 flex-shrink-0">
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <div className={`dr-mono font-bold text-lg leading-none ${timerClass} text-[color:var(--dr-text)]`}>{timer}s</div>
-                        <div className="flex-1 max-w-[80px] sm:max-w-[120px] dr-timer-track" style={{ height: '6px' }}>
-                            <div className={`dr-timer-fill ${timerFill}`} style={{ width: `${timerPct}%` }} />
-                        </div>
-                        <div className="dr-pill dr-pill-violet text-[10px] py-0.5 px-1.5"><span className="dr-mono">{currentRound}/{totalRounds}</span></div>
-                    </div>
+                {toastEl}
 
-                    {myWord && (
-                        <div className="flex items-center gap-1.5 flex-shrink-0">
-                            <div className="px-2.5 py-1 rounded-xl flex items-center gap-1.5 border"
-                                style={{ background: 'var(--dr-grad)', borderColor: 'rgba(255,255,255,0.25)', boxShadow: 'var(--dr-glow-v)' }}>
-                                <span className="dr-h text-sm sm:text-base text-white tracking-wide">{myWord.word}</span>
-                                {myWord.hint && (
-                                    <span className="text-[10px] text-white/90 font-medium hidden xs:inline">({myWord.hint})</span>
-                                )}
-                            </div>
-                            <button
-                                onClick={handleSkipWord}
-                                className="dr-btn dr-btn-ghost text-[10px] sm:text-xs py-1 px-2 flex items-center gap-1"
-                                style={{ background: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.2)' }}
-                                title="Passer le mot (-40 pts)"
-                            >
-                                <span className="material-symbols-outlined text-sm">refresh</span>
-                                <span>-40 pts</span>
-                            </button>
+                {/* Barre haute : chrono + manche + changer de mot */}
+                <div className="flex items-center gap-2 px-1 py-1 flex-shrink-0">
+                    <div className={`dr-mono font-bold text-lg leading-none ${timerClass} text-[color:var(--dr-text)] min-w-[2.6rem]`}>{timer}s</div>
+                    <div className="flex-1 dr-timer-track" style={{ height: '6px' }}>
+                        <div className={`dr-timer-fill ${timerFill}`} style={{ width: `${timerPct}%` }} />
+                    </div>
+                    <div className="dr-pill dr-pill-violet text-[10px] py-0.5 px-1.5"><span className="dr-mono">{currentRound}/{totalRounds}</span></div>
+                    <button
+                        onClick={handleSkipWord}
+                        disabled={skipping || !myWord}
+                        className="dr-btn dr-btn-ghost text-[11px] py-1.5 px-2.5 flex items-center gap-1 min-h-[36px]"
+                        style={{ background: 'rgba(255,255,255,0.08)', borderColor: 'rgba(255,255,255,0.2)' }}
+                        aria-label="Changer de mot (moins 40 points)"
+                    >
+                        <span className={`material-symbols-outlined text-sm ${skipping ? 'animate-spin' : ''}`}>refresh</span>
+                        <span>Autre mot <span className="text-[color:var(--dr-red)]">-40</span></span>
+                    </button>
+                </div>
+
+                {/* Mot à dessiner : toujours lisible d'un coup d'œil */}
+                <div className="flex-shrink-0 px-1 pb-1">
+                    <div className="px-3 py-1.5 rounded-xl flex items-center gap-2 border min-h-[40px]"
+                        style={{ background: 'var(--dr-grad)', borderColor: 'rgba(255,255,255,0.25)', boxShadow: 'var(--dr-glow-v)' }}>
+                        <span className="text-[10px] uppercase tracking-widest text-white/75 font-semibold flex-shrink-0">Dessine</span>
+                        <div className="min-w-0 flex-1">
+                            <div className="dr-h text-base text-white leading-tight truncate">{myWord ? myWord.word : '…'}</div>
+                            {myWord?.hint && <div className="text-[10px] text-white/85 leading-tight truncate">{myWord.hint}</div>}
                         </div>
-                    )}
+                        <span className="text-[10px] text-white/75 font-medium flex-shrink-0 truncate max-w-[30%]">{myWord?.category || wordCategory}</span>
+                    </div>
                 </div>
 
                 {/* Canvas Area */}
-                <div className="flex-1 min-h-0 min-w-0 w-full flex items-center justify-center p-1 relative">
+                <div className="dr-canvas-area flex-1 min-h-0 min-w-0 w-full flex items-center justify-center p-1 relative">
                     <div className="canvas-container-4-3">
                         <canvas
                             ref={canvasRef}
@@ -880,7 +1020,7 @@ function DrawPlayerView() {
                 <div className="flex-shrink-0 px-0.5 pt-1 pb-1 flex flex-col gap-1.5">
                     <div className="dr-card p-1.5 sm:p-2 flex flex-col gap-1.5">
                         {/* Row 1: Colors */}
-                        <div className="flex items-center justify-between gap-1 px-1 overflow-x-auto">
+                        <div className="flex items-center justify-between gap-1 px-1.5 py-1">
                             {COLORS.map(c => {
                                 const isSel = selectedColor === c.value && !isEraser;
                                 return (
@@ -905,7 +1045,7 @@ function DrawPlayerView() {
                             })}
                         </div>
 
-                        {/* Row 2: Tools (Brushes, Fill, Eraser) + Sizes + Undo + Clear */}
+                        {/* Ligne 2 : outils + annuler / effacer */}
                         <div className="flex items-center justify-between gap-1 pt-1 border-t border-[color:var(--dr-line)]">
                             {/* Brushes */}
                             <div className="flex items-center gap-1">
@@ -941,36 +1081,14 @@ function DrawPlayerView() {
                                 </button>
                             </div>
 
-                            {/* Separator */}
-                            <div className="w-px h-5 bg-[color:var(--dr-line-2)] flex-shrink-0" />
-
-                            {/* Sizes */}
-                            <div className="flex items-center gap-1">
-                                {BRUSH_SIZES.map((size, idx) => (
-                                    <button
-                                        key={size}
-                                        type="button"
-                                        onClick={() => setBrushSize(size)}
-                                        disabled={tool === 'fill'}
-                                        className={`dr-icon-btn-sm ${brushSize === size ? 'active' : ''}`}
-                                        aria-label={`Taille ${size}`}
-                                        title={`Taille ${size}`}
-                                    >
-                                        <div className="rounded-full bg-current"
-                                            style={{ width: 4 + idx * 3.5, height: 4 + idx * 3.5 }} />
-                                    </button>
-                                ))}
-                            </div>
-
-                            {/* Separator */}
-                            <div className="w-px h-5 bg-[color:var(--dr-line-2)] flex-shrink-0" />
+                            <div className="flex-1" />
 
                             {/* Actions */}
                             <div className="flex items-center gap-1">
                                 <button
                                     type="button"
                                     onClick={handleUndo}
-                                    disabled={strokesHistoryRef.current.length === 0}
+                                    disabled={historyLen === 0}
                                     className="dr-icon-btn-sm"
                                     aria-label="Annuler"
                                     title="Annuler"
@@ -980,14 +1098,40 @@ function DrawPlayerView() {
                                 <button
                                     type="button"
                                     onClick={handleClearCanvas}
-                                    className="dr-icon-btn-sm"
-                                    aria-label="Tout effacer"
+                                    disabled={historyLen === 0 && !confirmClear}
+                                    className={`dr-icon-btn-sm ${confirmClear ? 'dr-pop' : ''}`}
+                                    aria-label={confirmClear ? 'Confirmer : tout effacer' : 'Tout effacer'}
                                     title="Tout effacer"
-                                    style={{ color: 'var(--dr-red)', borderColor: 'rgba(251,85,112,0.4)' }}
+                                    style={confirmClear
+                                        ? { width: 'auto', padding: '0 8px', color: '#fff', background: 'var(--dr-red)', borderColor: 'var(--dr-red)', fontSize: 11, fontWeight: 700 }
+                                        : { color: 'var(--dr-red)', borderColor: 'rgba(251,85,112,0.4)' }}
                                 >
-                                    <span className="material-symbols-outlined text-base">delete</span>
+                                    {confirmClear ? 'Effacer ?' : <span className="material-symbols-outlined text-base">delete</span>}
                                 </button>
                             </div>
+                        </div>
+
+                        {/* Ligne 3 : épaisseur (séparée : 3 rangées tiennent sur un téléphone de 360 px) */}
+                        <div className="flex items-center gap-2 px-1">
+                            <span className="text-[10px] uppercase tracking-widest font-semibold text-[color:var(--dr-dim)] flex-shrink-0">Épaisseur</span>
+                            {/* Sizes */}
+                            <div className="flex items-center gap-1.5 flex-1 justify-end">
+                                {BRUSH_SIZES.map((size, idx) => (
+                                    <button
+                                        key={size}
+                                        type="button"
+                                        onClick={() => setBrushSize(size)}
+                                        disabled={tool === 'fill'}
+                                        className={`dr-icon-btn-sm ${brushSize === size && tool !== 'fill' ? 'active' : ''}`}
+                                        aria-label={`Taille ${size}`}
+                                        title={`Taille ${size}`}
+                                    >
+                                        <div className="rounded-full bg-current"
+                                            style={{ width: 4 + idx * 3.5, height: 4 + idx * 3.5 }} />
+                                    </button>
+                                ))}
+                            </div>
+
                         </div>
                     </div>
                 </div>
@@ -1010,8 +1154,11 @@ function DrawPlayerView() {
                     <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#08080F]/90 backdrop-blur-md">
                         <div key={countdownVal} className="dr-countdown text-[6rem] leading-none">{countdownVal}</div>
                         <div className="dr-h text-base mt-2 text-[color:var(--dr-muted)]">Prépare-toi à deviner !</div>
+                        <div className="text-sm text-[color:var(--dr-muted)] mt-3"><span className="dr-h text-[color:var(--dr-text)]">{drawerName}</span> va dessiner</div>
                     </div>
                 )}
+
+                {toastEl}
 
                 {/* Header — timer + score + round */}
                 <div className="flex items-center gap-2 px-1 py-1 flex-shrink-0 border-b border-[color:var(--dr-line)]">
@@ -1023,38 +1170,54 @@ function DrawPlayerView() {
                     <div className="dr-mono font-bold text-xs text-[color:var(--dr-lime)] px-1.5 py-0.5 rounded bg-[rgba(74,222,128,0.1)]">{myScore} pts</div>
                 </div>
 
-                {/* Drawer info + word blanks */}
-                <div className="flex items-center justify-between gap-2 px-1 py-1 flex-shrink-0 bg-[rgba(139,92,246,0.06)] border-b border-[color:var(--dr-line)]">
-                    <div className="text-xs text-[color:var(--dr-muted)] flex items-center gap-1 truncate">
-                        <span className="material-symbols-outlined text-sm text-[color:var(--dr-violet-lt)]">stylus_note</span>
-                        <span className="dr-h text-xs text-[color:var(--dr-text)] truncate">{drawerName}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                        <span className="dr-pill dr-pill-cyan text-[9px] py-0.5 px-1.5">{wordCategory}</span>
-                        <div className="flex items-center gap-1">
-                            {Array.from({ length: wordLength }).map((_, i) => (
-                                <div key={i} className="dr-blank" style={{ width: '12px', height: '3px' }} />
-                            ))}
+                {/* Dessinateur + mot masqué (les lettres révélées apparaissent en indice) */}
+                <div className="flex flex-col gap-1 px-1 py-1.5 flex-shrink-0 bg-[rgba(139,92,246,0.06)] border-b border-[color:var(--dr-line)]">
+                    <div className="flex items-center justify-between gap-2">
+                        <div className="text-xs text-[color:var(--dr-muted)] flex items-center gap-1 min-w-0">
+                            <span className="material-symbols-outlined text-sm text-[color:var(--dr-violet-lt)]">stylus_note</span>
+                            <span className="dr-h text-xs text-[color:var(--dr-text)] truncate">{drawerName}</span>
+                            <span className="flex-shrink-0">dessine</span>
                         </div>
-                        <span className="dr-mono text-[10px] text-[color:var(--dr-dim)]">({wordLength})</span>
+                        <span className="dr-pill dr-pill-cyan text-[9px] py-0.5 px-1.5 flex-shrink-0">{wordCategory}</span>
+                    </div>
+                    {hasGuessed && guessResult?.word ? (
+                        <div className="dr-h text-center text-base text-[color:var(--dr-lime)] tracking-wide">{guessResult.word}</div>
+                    ) : (
+                        <WordMask mask={wordMask || '_'.repeat(wordLength)} />
+                    )}
+                </div>
+
+                {drawerAway && (
+                    <div className="mx-1 mt-1 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-center flex-shrink-0 flex items-center justify-center gap-1.5"
+                        style={{ background: 'rgba(251,191,36,0.12)', color: 'var(--dr-amber)', border: '1px solid rgba(251,191,36,0.35)' }}>
+                        <span className="material-symbols-outlined text-sm animate-spin" style={{ animationDuration: '2s' }}>progress_activity</span>
+                        {drawerAway} a perdu la connexion… on l'attend
+                    </div>
+                )}
+
+                {/* Canvas Area */}
+                <div className="dr-canvas-area flex-1 min-h-0 min-w-0 w-full flex items-center justify-center p-1 relative">
+                    <div className="canvas-container-4-3 draw-canvas-viewer">
+                        <canvas ref={canvasRef} className="draw-canvas" />
                     </div>
                 </div>
 
-                {/* Canvas Area */}
-                <div className="flex-1 min-h-0 min-w-0 w-full flex items-center justify-center p-1 relative">
-                    <div className={`canvas-container-4-3 draw-canvas-viewer ${hasGuessed ? 'opacity-90' : ''}`}>
-                        <canvas ref={canvasRef} className="draw-canvas" />
-                        {hasGuessed && (
-                            <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#08080F]/85 backdrop-blur-sm dr-pop">
-                                <span className="material-symbols-outlined text-5xl text-[color:var(--dr-lime)] mb-1" style={{ fontVariationSettings: "'FILL' 1", filter: 'drop-shadow(0 0 16px rgba(74,222,128,0.6))' }}>check_circle</span>
-                                <h3 className="dr-h text-2xl dr-glow-lime">Bravo !</h3>
-                                <div className="dr-pill dr-pill-lime mt-1.5 text-xs">
-                                    +{guessResult?.points} pts · #{guessResult?.rank}
+                {/* Trouvé : le dessin reste visible, la saisie laisse place au résultat */}
+                {hasGuessed && (
+                    <div className="w-full flex-shrink-0 px-1 pt-1 pb-1">
+                        <div className="dr-card-2 px-3 py-2 flex items-center gap-2.5 dr-pop"
+                            style={{ borderColor: 'rgba(74,222,128,0.45)', background: 'rgba(74,222,128,0.1)' }}>
+                            <span className="material-symbols-outlined text-3xl text-[color:var(--dr-lime)]" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
+                            <div className="flex-1 min-w-0">
+                                <div className="dr-h text-base dr-glow-lime leading-tight">Bravo ! Trouvé</div>
+                                <div className="text-[11px] text-[color:var(--dr-muted)]">
+                                    {guessResult?.rank ? `${guessResult.rank === 1 ? '1er' : `${guessResult.rank}e`} à trouver` : 'Attends la fin de la manche'}
                                 </div>
                             </div>
-                        )}
+                            {guessResult?.points ? <div className="dr-mono font-bold text-lg text-[color:var(--dr-lime)]">+{guessResult.points}</div> : null}
+                        </div>
                     </div>
-                </div>
+                )}
 
                 {/* Bottom Input Area */}
                 {!hasGuessed && (
@@ -1062,6 +1225,11 @@ function DrawPlayerView() {
                         {guessResult?.closeMatch && (
                             <div className="text-center text-[11px] font-bold text-[color:var(--dr-amber)] mb-1 flex items-center justify-center gap-1 dr-slide-in">
                                 <span className="material-symbols-outlined text-xs">local_fire_department</span> Très proche ! Vérifie l'orthographe
+                            </div>
+                        )}
+                        {guessResult?.wrong && (
+                            <div className="text-center text-[11px] font-semibold text-[color:var(--dr-red)] mb-1 truncate dr-slide-in">
+                                ✗ Ce n'est pas « {guessResult.guess} »
                             </div>
                         )}
                         <div className={`flex gap-1.5 ${shakeGuess ? 'shake-input' : ''}`}>
@@ -1078,12 +1246,15 @@ function DrawPlayerView() {
                                 autoCorrect="off"
                                 autoCapitalize="none"
                                 spellCheck="false"
-                                style={shakeGuess ? { borderColor: 'var(--dr-amber)' } : undefined}
+                                enterKeyHint="send"
+                                maxLength={60}
+                                style={shakeGuess ? { borderColor: guessResult?.wrong ? 'var(--dr-red)' : 'var(--dr-amber)' } : undefined}
                             />
                             <button
                                 onClick={submitGuess}
                                 disabled={hasGuessed || !guess.trim() || countdownVal > 0}
-                                className="dr-btn dr-btn-primary px-4 py-2"
+                                onMouseDown={(e) => e.preventDefault()}
+                                className="dr-btn dr-btn-primary px-4 py-2 min-w-[48px]"
                                 aria-label="Valider ma réponse"
                             >
                                 <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>send</span>
@@ -1097,6 +1268,21 @@ function DrawPlayerView() {
 
     // ── ROUND END ─────────────────────────────────────────────────────
     if (gameState === 'ROUND_END') {
+        const results = roundEnd?.results || [];
+        const meIdx = results.findIndex(p => p.id === socket.id);
+        const me = meIdx >= 0 ? results[meIdx] : null;
+        const wasDrawer = !!me?.wasDrawer;
+        const found = !!me?.guessedThisRound;
+        const headline = roundEnd?.drawerLeft
+            ? { text: 'Le dessinateur est parti', color: 'var(--dr-amber)', icon: 'wifi_off' }
+            : wasDrawer
+                ? (roundEnd?.guessersCount > 0
+                    ? { text: `${roundEnd.guessersCount} joueur${roundEnd.guessersCount > 1 ? 's ont' : ' a'} trouvé ton dessin !`, color: 'var(--dr-lime)', icon: 'palette' }
+                    : { text: "Personne n'a trouvé…", color: 'var(--dr-red)', icon: 'sentiment_dissatisfied' })
+                : found
+                    ? { text: 'Bien joué !', color: 'var(--dr-lime)', icon: 'check_circle' }
+                    : { text: 'Raté pour cette fois', color: 'var(--dr-red)', icon: 'cancel' };
+
         return (
             <div className="dr-app min-h-[100dvh] flex items-center justify-center p-4 overflow-y-auto"
                 style={{
@@ -1106,19 +1292,52 @@ function DrawPlayerView() {
                     paddingRight: 'max(env(safe-area-inset-right), 16px)'
                 }}>
                 <span className="dr-orb dr-orb-v" /><span className="dr-orb dr-orb-m" />
-                <div className="w-full max-w-xs flex flex-col items-center gap-4 dr-fade-up my-auto">
+                <div className="w-full max-w-xs flex flex-col items-center gap-3.5 dr-fade-up my-auto">
                     <div className="dr-card dr-card-glow w-full p-5 text-center">
                         <div className="dr-eyebrow">Le mot était</div>
-                        <h2 className="dr-h text-3xl dr-grad-text mt-1">{revealedWord?.word}</h2>
+                        <h2 className="dr-h text-3xl dr-grad-text mt-1 break-words">{revealedWord?.word}</h2>
+                        <div className="flex items-center justify-center gap-1.5 mt-3 text-sm font-semibold" style={{ color: headline.color }}>
+                            <span className="material-symbols-outlined text-base" style={{ fontVariationSettings: "'FILL' 1" }}>{headline.icon}</span>
+                            {headline.text}
+                        </div>
                     </div>
-                    <div className="dr-card w-full p-5 text-center">
-                        <div className="dr-eyebrow">Ton score</div>
-                        <div className="dr-mono text-5xl font-bold text-[color:var(--dr-text)] mt-1">{myScore}</div>
-                        <div className="text-xs text-[color:var(--dr-muted)] mt-1">points</div>
+
+                    <div className="dr-card w-full p-4 flex items-center justify-between">
+                        <div>
+                            <div className="dr-eyebrow">Ton score</div>
+                            <div className="dr-mono text-4xl font-bold text-[color:var(--dr-text)] leading-none mt-1">{myScore}</div>
+                        </div>
+                        <div className="text-right">
+                            {me && me.roundPoints !== 0 && (
+                                <div className="dr-mono text-lg font-bold" style={{ color: me.roundPoints > 0 ? 'var(--dr-lime)' : 'var(--dr-red)' }}>
+                                    {me.roundPoints > 0 ? '+' : ''}{me.roundPoints}
+                                </div>
+                            )}
+                            {meIdx >= 0 && (
+                                <div className="text-xs text-[color:var(--dr-muted)]">{meIdx === 0 ? '1er' : `${meIdx + 1}e`} / {results.length}</div>
+                            )}
+                        </div>
                     </div>
+
+                    {results.length > 0 && (
+                        <div className="dr-card w-full p-3 flex flex-col gap-1">
+                            {results.slice(0, 5).map((p, i) => (
+                                <div key={p.id} className="flex items-center gap-2 text-sm px-1.5 py-1 rounded-lg"
+                                    style={p.id === socket.id ? { background: 'rgba(139,92,246,0.15)' } : undefined}>
+                                    <span className="dr-mono w-4 text-center text-[color:var(--dr-muted)] font-bold">{i + 1}</span>
+                                    <span className="flex-1 truncate text-[color:var(--dr-text)]">{p.name}</span>
+                                    {p.roundPoints > 0 && <span className="dr-mono text-[11px] text-[color:var(--dr-lime)]">+{p.roundPoints}</span>}
+                                    <span className="dr-mono font-bold text-[color:var(--dr-text)] w-12 text-right">{p.score}</span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
                     <p className="dr-eyebrow flex items-center gap-1.5 mt-1">
                         <span className="material-symbols-outlined text-sm animate-spin" style={{ animationDuration: '2s' }}>progress_activity</span>
-                        Prochain tour bientôt
+                        {roundEnd?.isLastRound
+                            ? (nextRoundIn > 0 ? `Podium dans ${nextRoundIn}s` : 'Podium…')
+                            : (nextRoundIn > 0 ? `Manche suivante dans ${nextRoundIn}s` : 'Manche suivante…')}
                     </p>
                 </div>
             </div>
@@ -1127,7 +1346,9 @@ function DrawPlayerView() {
 
     // ── GAME END ──────────────────────────────────────────────────────
     if (gameState === 'GAME_END') {
-        const myRank = finalResults.findIndex(p => p.id === socket.id) + 1;
+        // Ex æquo : même score, même place
+        const meFinal = finalResults.find(p => p.id === socket.id);
+        const myRank = meFinal ? 1 + finalResults.filter(p => p.score > meFinal.score).length : 0;
         const winner = finalResults[0];
         const medals = ['🥇', '🥈', '🥉'];
         const rankColor = myRank === 1 ? 'var(--dr-amber)' : myRank === 2 ? 'var(--dr-cyan)' : myRank === 3 ? 'var(--dr-magenta)' : 'var(--dr-violet)';
@@ -1188,8 +1409,12 @@ function DrawPlayerView() {
                         </div>
                     )}
 
-                    <button onClick={() => navigate('/')} className="dr-btn dr-btn-primary w-full py-3">
-                        <span className="material-symbols-outlined text-lg">home</span> Retour au menu
+                    <p className="text-[11px] text-center text-[color:var(--dr-muted)] flex items-center justify-center gap-1.5">
+                        <span className="material-symbols-outlined text-sm">replay</span>
+                        Reste ici : si l'hôte relance, tu rejoues automatiquement.
+                    </p>
+                    <button onClick={() => { patchSession({ isJoined: false }); navigate('/'); }} className="dr-btn dr-btn-ghost w-full py-3">
+                        <span className="material-symbols-outlined text-lg">home</span> Quitter
                     </button>
                 </div>
             </div>

@@ -14,6 +14,14 @@ export const BRUSHES = [
 ];
 
 const BRUSH_IDS = new Set(BRUSHES.map(b => b.id));
+
+// Les tailles de pinceau sont exprimées pour un canvas de cette largeur, puis
+// mises à l'échelle : un trait doit garder la même épaisseur *relative* sur le
+// téléphone du dessinateur et sur la TV de l'hôte (sinon il y paraît 3× plus fin).
+export const REFERENCE_WIDTH = 400;
+
+/** Densité de pixels à utiliser pour un canvas net sans exploser la mémoire. */
+export const canvasPixelRatio = () => Math.min(2, Math.max(1, window.devicePixelRatio || 1));
 export const isBrush = (id) => BRUSH_IDS.has(id);
 
 // ─── Utilitaires couleur ──────────────────────────────────────────────
@@ -164,12 +172,12 @@ function renderNeon(ctx, points, stroke) {
 
 // Spray : nuage de points le long du tracé. Le tirage est semé sur l'id du trait,
 // donc identique sur tous les écrans et stable au redimensionnement.
-function renderSpray(ctx, points, stroke) {
+function renderSpray(ctx, points, stroke, scale) {
     const rnd = mulberry32(hashString(stroke.id || 'spray'));
     const radius = Math.max(3, stroke.size * 1.1);
     const step = Math.max(1.5, radius * 0.4);
     const perStep = 3 + Math.round(stroke.size / 5);
-    const dotSize = Math.min(3, Math.max(0.8, stroke.size * 0.13));
+    const dotSize = Math.min(3 * scale, Math.max(0.8 * scale, stroke.size * 0.13));
 
     ctx.fillStyle = stroke.color;
 
@@ -221,16 +229,18 @@ export function renderStroke(ctx, stroke) {
     if (!w || !h) return;
 
     const points = toPixels(stroke.points, w, h);
+    const scale = w / REFERENCE_WIDTH;
+    const sized = { ...stroke, size: (Number(stroke.size) || 8) * scale };
 
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
     switch (stroke.brush) {
-        case 'brush': renderBrush(ctx, points, stroke, w, h); break;
-        case 'neon': renderNeon(ctx, points, stroke); break;
-        case 'spray': renderSpray(ctx, points, stroke); break;
-        default: renderPen(ctx, points, stroke); break;
+        case 'brush': renderBrush(ctx, points, sized, w, h); break;
+        case 'neon': renderNeon(ctx, points, sized); break;
+        case 'spray': renderSpray(ctx, points, sized, scale); break;
+        default: renderPen(ctx, points, sized); break;
     }
 
     ctx.restore();
