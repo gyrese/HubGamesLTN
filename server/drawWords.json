@@ -1,213 +1,209 @@
 {
   "bar_soiree": [
     {
-      "word": "Gueule de bois",
-      "category": "Soirée & bar"
-    },
-    {
       "word": "Happy hour",
-      "category": "Soirée & bar"
+      "category": "Au bar"
     },
     {
       "word": "Dernière tournée",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Karaoké",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Pinte",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Shot de tequila",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Tireuse à bière",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Barman",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Videur",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Baby-foot",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Fléchettes",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Billard",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Beer pong",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Cul sec",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Trinquer",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Apéro",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Cacahuètes",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Mojito",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Cocktail",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Paille",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Glaçons",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Sous-bock",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Addition",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Pourboire",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Ticket de vestiaire",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Boule à facettes",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "DJ",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Slow",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Chenille",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Danse du limbo",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Selfie",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Photomaton",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Lendemain de soirée",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Rentrer en Uber",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Kebab à 3h du matin",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Perdre son téléphone",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Texto à l'ex",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Pote bourré",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Toilettes du bar",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "File d'attente",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Anniversaire surprise",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Enterrement de vie de garçon",
-      "category": "Soirée & bar"
-    },
-    {
-      "word": "Quiz de bar",
-      "category": "Soirée & bar"
+      "category": "Au bar"
     },
     {
       "word": "Tournée générale",
-      "category": "Soirée & bar"
+      "category": "Au bar"
     },
     {
-      "word": "Verre cassé",
-      "category": "Soirée & bar"
+      "word": "Pinte",
+      "category": "Au bar"
+    },
+    {
+      "word": "Shot de tequila",
+      "category": "Au bar"
+    },
+    {
+      "word": "Tireuse à bière",
+      "category": "Au bar"
+    },
+    {
+      "word": "Barman",
+      "category": "Au bar"
+    },
+    {
+      "word": "Videur",
+      "category": "Au bar"
+    },
+    {
+      "word": "Cul sec",
+      "category": "Au bar"
+    },
+    {
+      "word": "Trinquer",
+      "category": "Au bar"
+    },
+    {
+      "word": "Cacahuètes",
+      "category": "Au bar"
+    },
+    {
+      "word": "Mojito",
+      "category": "Au bar"
+    },
+    {
+      "word": "Cocktail",
+      "category": "Au bar"
+    },
+    {
+      "word": "Paille",
+      "category": "Au bar"
+    },
+    {
+      "word": "Glaçons",
+      "category": "Au bar"
+    },
+    {
+      "word": "Sous-bock",
+      "category": "Au bar"
+    },
+    {
+      "word": "Addition",
+      "category": "Au bar"
+    },
+    {
+      "word": "Pourboire",
+      "category": "Au bar"
     },
     {
       "word": "Mousse de bière",
-      "category": "Soirée & bar"
+      "category": "Au bar"
     },
     {
       "word": "Décapsuleur",
-      "category": "Soirée & bar"
+      "category": "Au bar"
     },
     {
-      "word": "Bouchon de champagne",
-      "category": "Soirée & bar"
+      "word": "Verre cassé",
+      "category": "Au bar"
+    },
+    {
+      "word": "Toilettes du bar",
+      "category": "Au bar"
+    },
+    {
+      "word": "Quiz de bar",
+      "category": "Au bar"
+    },
+    {
+      "word": "Apéro",
+      "category": "Au bar"
+    },
+    {
+      "word": "Baby-foot",
+      "category": "Jeu de bar"
+    },
+    {
+      "word": "Fléchettes",
+      "category": "Jeu de bar"
+    },
+    {
+      "word": "Billard",
+      "category": "Jeu de bar"
+    },
+    {
+      "word": "Beer pong",
+      "category": "Jeu de bar"
     },
     {
       "word": "Pétanque",
-      "category": "Soirée & bar"
+      "category": "Jeu de bar"
+    },
+    {
+      "word": "Karaoké",
+      "category": "Jeu de bar"
+    },
+    {
+      "word": "Boule à facettes",
+      "category": "En soirée"
+    },
+    {
+      "word": "DJ",
+      "category": "En soirée"
+    },
+    {
+      "word": "Slow",
+      "category": "En soirée"
+    },
+    {
+      "word": "Chenille",
+      "category": "En soirée"
+    },
+    {
+      "word": "Danse du limbo",
+      "category": "En soirée"
     },
     {
       "word": "Air guitar",
-      "category": "Soirée & bar"
+      "category": "En soirée"
+    },
+    {
+      "word": "Selfie",
+      "category": "En soirée"
+    },
+    {
+      "word": "Photomaton",
+      "category": "En soirée"
+    },
+    {
+      "word": "Ticket de vestiaire",
+      "category": "En soirée"
+    },
+    {
+      "word": "File d'attente",
+      "category": "En soirée"
+    },
+    {
+      "word": "Bouchon de champagne",
+      "category": "En soirée"
+    },
+    {
+      "word": "Anniversaire surprise",
+      "category": "En soirée"
+    },
+    {
+      "word": "Enterrement de vie de garçon",
+      "category": "En soirée"
+    },
+    {
+      "word": "Pote bourré",
+      "category": "En soirée"
+    },
+    {
+      "word": "Gueule de bois",
+      "category": "Fin de soirée"
+    },
+    {
+      "word": "Lendemain de soirée",
+      "category": "Fin de soirée"
+    },
+    {
+      "word": "Rentrer en Uber",
+      "category": "Fin de soirée"
+    },
+    {
+      "word": "Kebab à 3h du matin",
+      "category": "Fin de soirée"
+    },
+    {
+      "word": "Perdre son téléphone",
+      "category": "Fin de soirée"
+    },
+    {
+      "word": "Texto à l'ex",
+      "category": "Fin de soirée"
     }
   ],
   "jeux_video": [
     {
-      "word": "Mario",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Luigi",
+      "word": "Tetris",
       "category": "Jeu vidéo"
     },
     {
@@ -215,51 +211,11 @@
       "category": "Jeu vidéo"
     },
     {
-      "word": "Tetris",
-      "category": "Jeu vidéo"
-    },
-    {
       "word": "Space Invaders",
       "category": "Jeu vidéo"
     },
     {
-      "word": "Sonic",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Pikachu",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Pokéball",
-      "category": "Jeu vidéo"
-    },
-    {
       "word": "Zelda",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Master Sword",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Kirby",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Donkey Kong",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Yoshi",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Bowser",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Carapace bleue",
       "category": "Jeu vidéo"
     },
     {
@@ -271,27 +227,11 @@
       "category": "Jeu vidéo"
     },
     {
-      "word": "Creeper",
-      "category": "Jeu vidéo"
-    },
-    {
       "word": "Among Us",
       "category": "Jeu vidéo"
     },
     {
       "word": "Fortnite",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Lara Croft",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Master Chief",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Kratos",
       "category": "Jeu vidéo"
     },
     {
@@ -303,19 +243,7 @@
       "category": "Jeu vidéo"
     },
     {
-      "word": "Hadouken",
-      "category": "Jeu vidéo"
-    },
-    {
       "word": "Mortal Kombat",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Rayman",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Lapins Crétins",
       "category": "Jeu vidéo"
     },
     {
@@ -339,54 +267,6 @@
       "category": "Jeu vidéo"
     },
     {
-      "word": "Game Over",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Manette",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Game Boy",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Borne d'arcade",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Tamagotchi",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Rage quit",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Boss final",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Point de sauvegarde",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Champignon 1-UP",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Crash Bandicoot",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Spyro",
-      "category": "Jeu vidéo"
-    },
-    {
-      "word": "Metroid",
-      "category": "Jeu vidéo"
-    },
-    {
       "word": "Animal Crossing",
       "category": "Jeu vidéo"
     },
@@ -399,8 +279,134 @@
       "category": "Jeu vidéo"
     },
     {
-      "word": "Casque VR",
+      "word": "Metroid",
       "category": "Jeu vidéo"
+    },
+    {
+      "word": "Mario",
+      "category": "Perso de jeu vidéo",
+      "hint": "Plombier Nintendo"
+    },
+    {
+      "word": "Luigi",
+      "category": "Perso de jeu vidéo"
+    },
+    {
+      "word": "Sonic",
+      "category": "Perso de jeu vidéo"
+    },
+    {
+      "word": "Pikachu",
+      "category": "Perso de jeu vidéo",
+      "hint": "Pokémon électrique"
+    },
+    {
+      "word": "Kirby",
+      "category": "Perso de jeu vidéo"
+    },
+    {
+      "word": "Donkey Kong",
+      "category": "Perso de jeu vidéo"
+    },
+    {
+      "word": "Yoshi",
+      "category": "Perso de jeu vidéo"
+    },
+    {
+      "word": "Bowser",
+      "category": "Perso de jeu vidéo"
+    },
+    {
+      "word": "Creeper",
+      "category": "Perso de jeu vidéo"
+    },
+    {
+      "word": "Lara Croft",
+      "category": "Perso de jeu vidéo"
+    },
+    {
+      "word": "Master Chief",
+      "category": "Perso de jeu vidéo"
+    },
+    {
+      "word": "Kratos",
+      "category": "Perso de jeu vidéo"
+    },
+    {
+      "word": "Rayman",
+      "category": "Perso de jeu vidéo"
+    },
+    {
+      "word": "Lapins Crétins",
+      "category": "Perso de jeu vidéo"
+    },
+    {
+      "word": "Crash Bandicoot",
+      "category": "Perso de jeu vidéo"
+    },
+    {
+      "word": "Spyro",
+      "category": "Perso de jeu vidéo"
+    },
+    {
+      "word": "Pokéball",
+      "category": "Objet de jeu vidéo"
+    },
+    {
+      "word": "Master Sword",
+      "category": "Objet de jeu vidéo"
+    },
+    {
+      "word": "Carapace bleue",
+      "category": "Objet de jeu vidéo"
+    },
+    {
+      "word": "Champignon 1-UP",
+      "category": "Objet de jeu vidéo"
+    },
+    {
+      "word": "Hadouken",
+      "category": "Objet de jeu vidéo"
+    },
+    {
+      "word": "Point de sauvegarde",
+      "category": "Objet de jeu vidéo"
+    },
+    {
+      "word": "Manette",
+      "category": "Console & matos"
+    },
+    {
+      "word": "Game Boy",
+      "category": "Console & matos"
+    },
+    {
+      "word": "Borne d'arcade",
+      "category": "Console & matos"
+    },
+    {
+      "word": "Tamagotchi",
+      "category": "Console & matos"
+    },
+    {
+      "word": "Casque VR",
+      "category": "Console & matos"
+    },
+    {
+      "word": "Super Nintendo",
+      "category": "Console & matos"
+    },
+    {
+      "word": "Game Over",
+      "category": "Vie de gamer"
+    },
+    {
+      "word": "Rage quit",
+      "category": "Vie de gamer"
+    },
+    {
+      "word": "Boss final",
+      "category": "Vie de gamer"
     }
   ],
   "movies": [
@@ -408,11 +414,6 @@
       "word": "Titanic",
       "category": "Film culte",
       "hint": "Bateau qui coule"
-    },
-    {
-      "word": "Le Roi Lion",
-      "category": "Film culte",
-      "hint": "Hakuna Matata"
     },
     {
       "word": "Jurassic Park",
@@ -449,40 +450,13 @@
       "category": "Film culte"
     },
     {
-      "word": "Dark Vador",
-      "category": "Film culte"
-    },
-    {
-      "word": "Sabre laser",
-      "category": "Film culte"
-    },
-    {
-      "word": "Yoda",
-      "category": "Film culte"
-    },
-    {
       "word": "Le Seigneur des anneaux",
       "category": "Film culte"
     },
     {
-      "word": "Gollum",
-      "category": "Film culte"
-    },
-    {
-      "word": "L'Anneau unique",
-      "category": "Film culte"
-    },
-    {
       "word": "Harry Potter",
-      "category": "Film culte"
-    },
-    {
-      "word": "Choixpeau",
-      "category": "Film culte"
-    },
-    {
-      "word": "Vif d'or",
-      "category": "Film culte"
+      "category": "Film culte",
+      "hint": "Sorcier à lunettes"
     },
     {
       "word": "Ghostbusters",
@@ -517,10 +491,6 @@
       "category": "Film culte"
     },
     {
-      "word": "Psychose",
-      "category": "Film culte"
-    },
-    {
       "word": "King Kong",
       "category": "Film culte"
     },
@@ -534,50 +504,6 @@
     },
     {
       "word": "Les Goonies",
-      "category": "Film culte"
-    },
-    {
-      "word": "Shrek",
-      "category": "Film culte"
-    },
-    {
-      "word": "Toy Story",
-      "category": "Film culte"
-    },
-    {
-      "word": "Le Monde de Nemo",
-      "category": "Film culte"
-    },
-    {
-      "word": "Les Bronzés font du ski",
-      "category": "Film culte"
-    },
-    {
-      "word": "Le Dîner de cons",
-      "category": "Film culte"
-    },
-    {
-      "word": "Les Visiteurs",
-      "category": "Film culte"
-    },
-    {
-      "word": "Astérix et Obélix",
-      "category": "Film culte"
-    },
-    {
-      "word": "OSS 117",
-      "category": "Film culte"
-    },
-    {
-      "word": "Intouchables",
-      "category": "Film culte"
-    },
-    {
-      "word": "Bienvenue chez les Ch'tis",
-      "category": "Film culte"
-    },
-    {
-      "word": "Le Fabuleux Destin d'Amélie Poulain",
       "category": "Film culte"
     },
     {
@@ -607,19 +533,85 @@
     {
       "word": "Inception",
       "category": "Film culte"
+    },
+    {
+      "word": "Les Bronzés font du ski",
+      "category": "Film français culte"
+    },
+    {
+      "word": "Le Dîner de cons",
+      "category": "Film français culte"
+    },
+    {
+      "word": "Les Visiteurs",
+      "category": "Film français culte"
+    },
+    {
+      "word": "Astérix et Obélix",
+      "category": "Film français culte"
+    },
+    {
+      "word": "OSS 117",
+      "category": "Film français culte"
+    },
+    {
+      "word": "Intouchables",
+      "category": "Film français culte"
+    },
+    {
+      "word": "Bienvenue chez les Ch'tis",
+      "category": "Film français culte"
+    },
+    {
+      "word": "Le Fabuleux Destin d'Amélie Poulain",
+      "category": "Film français culte"
+    },
+    {
+      "word": "Dark Vador",
+      "category": "Perso de film",
+      "hint": "Star Wars"
+    },
+    {
+      "word": "Yoda",
+      "category": "Perso de film"
+    },
+    {
+      "word": "Gollum",
+      "category": "Perso de film"
+    },
+    {
+      "word": "Gandalf",
+      "category": "Perso de film"
+    },
+    {
+      "word": "Shrek",
+      "category": "Perso de film",
+      "hint": "Ogre vert"
+    },
+    {
+      "word": "Sabre laser",
+      "category": "Objet de film"
+    },
+    {
+      "word": "L'Anneau unique",
+      "category": "Objet de film"
+    },
+    {
+      "word": "Choixpeau",
+      "category": "Objet de film"
+    },
+    {
+      "word": "Vif d'or",
+      "category": "Objet de film"
+    },
+    {
+      "word": "DeLorean",
+      "category": "Objet de film"
     }
   ],
   "series": [
     {
       "word": "Game of Thrones",
-      "category": "Série"
-    },
-    {
-      "word": "Trône de fer",
-      "category": "Série"
-    },
-    {
-      "word": "Dragon",
       "category": "Série"
     },
     {
@@ -647,14 +639,6 @@
       "category": "Série"
     },
     {
-      "word": "Homer Simpson",
-      "category": "Série"
-    },
-    {
-      "word": "Donut",
-      "category": "Série"
-    },
-    {
       "word": "South Park",
       "category": "Série"
     },
@@ -664,14 +648,11 @@
     },
     {
       "word": "Bob l'éponge",
-      "category": "Série"
+      "category": "Série",
+      "hint": "Éponge jaune"
     },
     {
       "word": "The Walking Dead",
-      "category": "Série"
-    },
-    {
-      "word": "Zombie",
       "category": "Série"
     },
     {
@@ -711,15 +692,7 @@
       "category": "Série"
     },
     {
-      "word": "Bébé Yoda",
-      "category": "Série"
-    },
-    {
-      "word": "Wednesday",
-      "category": "Série"
-    },
-    {
-      "word": "La Chose",
+      "word": "Mercredi",
       "category": "Série"
     },
     {
@@ -728,38 +701,6 @@
     },
     {
       "word": "Plus belle la vie",
-      "category": "Série"
-    },
-    {
-      "word": "Les Mystérieuses Cités d'or",
-      "category": "Série"
-    },
-    {
-      "word": "Scooby-Doo",
-      "category": "Série"
-    },
-    {
-      "word": "Inspecteur Gadget",
-      "category": "Série"
-    },
-    {
-      "word": "Tortues Ninja",
-      "category": "Série"
-    },
-    {
-      "word": "Power Rangers",
-      "category": "Série"
-    },
-    {
-      "word": "Les Schtroumpfs",
-      "category": "Série"
-    },
-    {
-      "word": "Totally Spies",
-      "category": "Série"
-    },
-    {
-      "word": "Pokémon",
       "category": "Série"
     },
     {
@@ -772,10 +713,6 @@
     },
     {
       "word": "How I Met Your Mother",
-      "category": "Série"
-    },
-    {
-      "word": "Chapeau melon",
       "category": "Série"
     },
     {
@@ -799,824 +736,845 @@
       "category": "Série"
     },
     {
-      "word": "Dragon Ball",
-      "category": "Série"
-    },
-    {
       "word": "Futurama",
       "category": "Série"
     },
     {
+      "word": "Les Mystérieuses Cités d'or",
+      "category": "Dessin animé"
+    },
+    {
+      "word": "Scooby-Doo",
+      "category": "Dessin animé"
+    },
+    {
+      "word": "Inspecteur Gadget",
+      "category": "Dessin animé"
+    },
+    {
+      "word": "Tortues Ninja",
+      "category": "Dessin animé"
+    },
+    {
+      "word": "Les Schtroumpfs",
+      "category": "Dessin animé"
+    },
+    {
+      "word": "Totally Spies",
+      "category": "Dessin animé"
+    },
+    {
       "word": "Les Razmoket",
-      "category": "Série"
+      "category": "Dessin animé"
+    },
+    {
+      "word": "Power Rangers",
+      "category": "Dessin animé"
+    },
+    {
+      "word": "Homer Simpson",
+      "category": "Perso de série"
+    },
+    {
+      "word": "Bébé Yoda",
+      "category": "Perso de série"
+    },
+    {
+      "word": "Eleven",
+      "category": "Perso de série"
+    },
+    {
+      "word": "Walter White",
+      "category": "Perso de série"
+    },
+    {
+      "word": "Sheldon Cooper",
+      "category": "Perso de série"
+    },
+    {
+      "word": "Jon Snow",
+      "category": "Perso de série"
+    },
+    {
+      "word": "Daenerys",
+      "category": "Perso de série"
+    },
+    {
+      "word": "Perceval (Kaamelott)",
+      "category": "Perso de série"
     }
   ],
   "super_heros": [
     {
       "word": "Batman",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Batmobile",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Joker",
-      "category": "Héros & vilains"
+      "category": "Super-héros",
+      "hint": "Super-héros chauve-souris"
     },
     {
       "word": "Superman",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Kryptonite",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Wonder Woman",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Spider-Man",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Toile d'araignée",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Iron Man",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Captain America",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Bouclier",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Thor",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Marteau de Thor",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Hulk",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Black Panther",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Deadpool",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Wolverine",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Thanos",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Gant de l'infini",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Loki",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Groot",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Ant-Man",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Doctor Strange",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Aquaman",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Flash",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Catwoman",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Harley Quinn",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Venom",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Magneto",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Professeur Xavier",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Robin",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Bat-signal",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Kick-Ass",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
       "word": "Hellboy",
-      "category": "Héros & vilains"
+      "category": "Super-héros"
     },
     {
-      "word": "Les Indestructibles",
-      "category": "Héros & vilains"
+      "word": "Joker",
+      "category": "Méchant culte"
     },
     {
-      "word": "Mégamind",
-      "category": "Héros & vilains"
+      "word": "Thanos",
+      "category": "Méchant culte"
     },
     {
-      "word": "Moi, moche et méchant",
-      "category": "Héros & vilains"
+      "word": "Loki",
+      "category": "Méchant culte"
     },
     {
-      "word": "Minion",
-      "category": "Héros & vilains"
+      "word": "Catwoman",
+      "category": "Méchant culte"
+    },
+    {
+      "word": "Harley Quinn",
+      "category": "Méchant culte"
+    },
+    {
+      "word": "Venom",
+      "category": "Méchant culte"
+    },
+    {
+      "word": "Magneto",
+      "category": "Méchant culte"
     },
     {
       "word": "Dark Sidious",
-      "category": "Héros & vilains"
+      "category": "Méchant culte"
     },
     {
       "word": "Voldemort",
-      "category": "Héros & vilains"
+      "category": "Méchant culte"
     },
     {
       "word": "Sauron",
-      "category": "Héros & vilains"
+      "category": "Méchant culte"
     },
     {
       "word": "Dracula",
-      "category": "Héros & vilains"
-    },
-    {
-      "word": "Frankenstein",
-      "category": "Héros & vilains"
+      "category": "Méchant culte"
     },
     {
       "word": "Freddy Krueger",
-      "category": "Héros & vilains"
+      "category": "Méchant culte"
     },
     {
       "word": "Chucky",
-      "category": "Héros & vilains"
+      "category": "Méchant culte"
     },
     {
       "word": "Ça",
-      "category": "Héros & vilains"
+      "category": "Méchant culte"
     },
     {
       "word": "Cruella",
-      "category": "Héros & vilains"
+      "category": "Méchant culte"
     },
     {
       "word": "Maléfique",
-      "category": "Héros & vilains"
+      "category": "Méchant culte"
     },
     {
       "word": "Capitaine Crochet",
-      "category": "Héros & vilains"
+      "category": "Méchant culte"
     },
     {
       "word": "Scar",
-      "category": "Héros & vilains"
+      "category": "Méchant culte"
+    },
+    {
+      "word": "Frankenstein",
+      "category": "Méchant culte"
+    },
+    {
+      "word": "Batmobile",
+      "category": "Objet de super-héros"
+    },
+    {
+      "word": "Bat-signal",
+      "category": "Objet de super-héros"
+    },
+    {
+      "word": "Kryptonite",
+      "category": "Objet de super-héros"
+    },
+    {
+      "word": "Bouclier de Captain America",
+      "category": "Objet de super-héros"
+    },
+    {
+      "word": "Toile d'araignée",
+      "category": "Objet de super-héros"
+    },
+    {
+      "word": "Marteau de Thor",
+      "category": "Objet de super-héros"
+    },
+    {
+      "word": "Gant de l'infini",
+      "category": "Objet de super-héros"
+    },
+    {
+      "word": "Les Indestructibles",
+      "category": "Film d'animation"
+    },
+    {
+      "word": "Mégamind",
+      "category": "Film d'animation"
+    },
+    {
+      "word": "Moi, moche et méchant",
+      "category": "Film d'animation"
+    },
+    {
+      "word": "Minion",
+      "category": "Perso de film"
+    },
+    {
+      "word": "Professeur Xavier",
+      "category": "Perso de film"
     }
   ],
   "anime": [
     {
-      "word": "Goku",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Kamehameha",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Boules de cristal",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Super Saiyan",
-      "category": "Anime & manga"
+      "word": "Dragon Ball",
+      "category": "Anime / manga"
     },
     {
       "word": "Naruto",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Rasengan",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "One Piece",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Luffy",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Chapeau de paille",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Totoro",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Le Voyage de Chihiro",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Sans-Visage",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Princesse Mononoké",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "Death Note",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "L'Attaque des Titans",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "Sailor Moon",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "Les Chevaliers du Zodiaque",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "Olive et Tom",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "Albator",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "Goldorak",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "Ken le Survivant",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "Nicky Larson",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Pokémon",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Évoli",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Ronflex",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Hello Kitty",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Astro Boy",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "Demon Slayer",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "Jujutsu Kaisen",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "My Hero Academia",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "Hunter x Hunter",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "Fullmetal Alchemist",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "Cowboy Bebop",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "Akira",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
       "word": "Doraemon",
-      "category": "Anime & manga"
+      "category": "Anime / manga"
     },
     {
-      "word": "Captain Tsubasa",
-      "category": "Anime & manga"
+      "word": "Pokémon",
+      "category": "Anime / manga"
+    },
+    {
+      "word": "Mon voisin Totoro",
+      "category": "Film de Miyazaki"
+    },
+    {
+      "word": "Le Voyage de Chihiro",
+      "category": "Film de Miyazaki"
+    },
+    {
+      "word": "Princesse Mononoké",
+      "category": "Film de Miyazaki"
     },
     {
       "word": "Ponyo",
-      "category": "Anime & manga"
+      "category": "Film de Miyazaki"
     },
     {
       "word": "Kiki la petite sorcière",
-      "category": "Anime & manga"
+      "category": "Film de Miyazaki"
+    },
+    {
+      "word": "Goku",
+      "category": "Perso d'anime"
+    },
+    {
+      "word": "Luffy",
+      "category": "Perso d'anime"
+    },
+    {
+      "word": "Totoro",
+      "category": "Perso d'anime"
+    },
+    {
+      "word": "Sans-Visage",
+      "category": "Perso d'anime"
     },
     {
       "word": "Chat-bus",
-      "category": "Anime & manga"
+      "category": "Perso d'anime"
+    },
+    {
+      "word": "Évoli",
+      "category": "Perso d'anime"
+    },
+    {
+      "word": "Ronflex",
+      "category": "Perso d'anime"
+    },
+    {
+      "word": "Astro Boy",
+      "category": "Perso d'anime"
+    },
+    {
+      "word": "Hello Kitty",
+      "category": "Perso d'anime"
+    },
+    {
+      "word": "Kamehameha",
+      "category": "Attaque d'anime"
+    },
+    {
+      "word": "Rasengan",
+      "category": "Attaque d'anime"
+    },
+    {
+      "word": "Super Saiyan",
+      "category": "Attaque d'anime"
+    },
+    {
+      "word": "Boules de cristal",
+      "category": "Objet d'anime"
+    },
+    {
+      "word": "Chapeau de paille",
+      "category": "Objet d'anime"
     },
     {
       "word": "Onigiri",
-      "category": "Anime & manga"
+      "category": "Japon"
     },
     {
       "word": "Ramen",
-      "category": "Anime & manga"
+      "category": "Japon"
     },
     {
       "word": "Bento",
-      "category": "Anime & manga"
+      "category": "Japon"
     },
     {
       "word": "Sushi",
-      "category": "Anime & manga"
+      "category": "Japon"
     },
     {
       "word": "Pocky",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Kawaii",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Cosplay",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Japan Expo",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Godzilla",
-      "category": "Anime & manga"
-    },
-    {
-      "word": "Shuriken",
-      "category": "Anime & manga"
+      "category": "Japon"
     },
     {
       "word": "Katana",
-      "category": "Anime & manga"
+      "category": "Japon"
+    },
+    {
+      "word": "Shuriken",
+      "category": "Japon"
+    },
+    {
+      "word": "Cosplay",
+      "category": "Japon"
+    },
+    {
+      "word": "Kawaii",
+      "category": "Japon"
     }
   ],
   "internet": [
     {
       "word": "Rickroll",
-      "category": "Internet & memes"
+      "category": "Mème"
     },
     {
       "word": "Nyan Cat",
-      "category": "Internet & memes"
+      "category": "Mème"
     },
     {
       "word": "Doge",
-      "category": "Internet & memes"
+      "category": "Mème"
     },
     {
       "word": "Grumpy Cat",
-      "category": "Internet & memes"
+      "category": "Mème"
     },
     {
       "word": "Troll face",
-      "category": "Internet & memes"
+      "category": "Mème"
     },
     {
       "word": "Distracted boyfriend",
-      "category": "Internet & memes"
+      "category": "Mème"
     },
     {
       "word": "This is fine",
-      "category": "Internet & memes"
+      "category": "Mème"
     },
     {
       "word": "Stonks",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Chat qui tombe",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Vidéo de chat",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Licorne",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Emoji caca",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Emoji qui pleure de rire",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Like",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Hashtag",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Wifi",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Batterie faible",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Captcha",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Mot de passe oublié",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Notification",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Story Instagram",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Influenceur",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Unboxing",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Live Twitch",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Streamer",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Youtubeur",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "TikTok",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Danse TikTok",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Filtre Snapchat",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Ice Bucket Challenge",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Dab",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Fidget spinner",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Gangnam Style",
-      "category": "Internet & memes"
-    },
-    {
-      "word": "Harlem Shake",
-      "category": "Internet & memes"
+      "category": "Mème"
     },
     {
       "word": "Ok boomer",
-      "category": "Internet & memes"
+      "category": "Mème"
     },
     {
-      "word": "Bug",
-      "category": "Internet & memes"
+      "word": "Chat qui tombe",
+      "category": "Mème"
     },
     {
-      "word": "Écran bleu",
-      "category": "Internet & memes"
+      "word": "Ice Bucket Challenge",
+      "category": "Défi viral"
     },
     {
-      "word": "Chargement infini",
-      "category": "Internet & memes"
+      "word": "Dab",
+      "category": "Défi viral"
     },
     {
-      "word": "Spam",
-      "category": "Internet & memes"
+      "word": "Gangnam Style",
+      "category": "Défi viral"
     },
     {
-      "word": "Cookie",
-      "category": "Internet & memes"
+      "word": "Harlem Shake",
+      "category": "Défi viral"
     },
     {
-      "word": "Clé USB",
-      "category": "Internet & memes"
+      "word": "Danse TikTok",
+      "category": "Défi viral"
     },
     {
-      "word": "Nuage (cloud)",
-      "category": "Internet & memes"
+      "word": "Fidget spinner",
+      "category": "Défi viral"
     },
     {
-      "word": "Robot",
-      "category": "Internet & memes"
+      "word": "Like",
+      "category": "Réseaux sociaux"
     },
     {
-      "word": "Intelligence artificielle",
-      "category": "Internet & memes"
+      "word": "Hashtag",
+      "category": "Réseaux sociaux"
     },
     {
-      "word": "NFT",
-      "category": "Internet & memes"
+      "word": "Story Instagram",
+      "category": "Réseaux sociaux"
     },
     {
-      "word": "Bitcoin",
-      "category": "Internet & memes"
+      "word": "Influenceur",
+      "category": "Réseaux sociaux"
     },
     {
-      "word": "Vapoteuse",
-      "category": "Internet & memes"
+      "word": "Unboxing",
+      "category": "Réseaux sociaux"
     },
     {
-      "word": "Trottinette électrique",
-      "category": "Internet & memes"
+      "word": "Live Twitch",
+      "category": "Réseaux sociaux"
+    },
+    {
+      "word": "Streamer",
+      "category": "Réseaux sociaux"
+    },
+    {
+      "word": "Youtubeur",
+      "category": "Réseaux sociaux"
+    },
+    {
+      "word": "TikTok",
+      "category": "Réseaux sociaux"
+    },
+    {
+      "word": "Filtre Snapchat",
+      "category": "Réseaux sociaux"
+    },
+    {
+      "word": "Emoji caca",
+      "category": "Réseaux sociaux"
+    },
+    {
+      "word": "Emoji qui pleure de rire",
+      "category": "Réseaux sociaux"
+    },
+    {
+      "word": "Notification",
+      "category": "Réseaux sociaux"
     },
     {
       "word": "Selfie stick",
-      "category": "Internet & memes"
+      "category": "Réseaux sociaux"
+    },
+    {
+      "word": "Wifi",
+      "category": "Galère numérique"
+    },
+    {
+      "word": "Batterie faible",
+      "category": "Galère numérique"
+    },
+    {
+      "word": "Captcha",
+      "category": "Galère numérique"
+    },
+    {
+      "word": "Mot de passe oublié",
+      "category": "Galère numérique"
+    },
+    {
+      "word": "Bug",
+      "category": "Galère numérique"
+    },
+    {
+      "word": "Écran bleu",
+      "category": "Galère numérique"
+    },
+    {
+      "word": "Chargement infini",
+      "category": "Galère numérique"
+    },
+    {
+      "word": "Spam",
+      "category": "Galère numérique"
+    },
+    {
+      "word": "Clé USB",
+      "category": "Techno"
+    },
+    {
+      "word": "Robot",
+      "category": "Techno"
+    },
+    {
+      "word": "Intelligence artificielle",
+      "category": "Techno"
+    },
+    {
+      "word": "Bitcoin",
+      "category": "Techno"
+    },
+    {
+      "word": "Vapoteuse",
+      "category": "Techno"
+    },
+    {
+      "word": "Trottinette électrique",
+      "category": "Techno"
     },
     {
       "word": "AirPods",
-      "category": "Internet & memes"
+      "category": "Techno"
+    },
+    {
+      "word": "Cookie (internet)",
+      "category": "Techno"
     }
   ],
   "geek": [
     {
-      "word": "Donjons et Dragons",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Dé à 20 faces",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Maître du jeu",
-      "category": "Culture geek"
-    },
-    {
       "word": "Elfe",
-      "category": "Culture geek"
+      "category": "Fantasy"
     },
     {
       "word": "Nain",
-      "category": "Culture geek"
+      "category": "Fantasy"
     },
     {
       "word": "Orc",
-      "category": "Culture geek"
+      "category": "Fantasy"
     },
     {
       "word": "Gobelin",
-      "category": "Culture geek"
+      "category": "Fantasy"
     },
     {
       "word": "Sorcier",
-      "category": "Culture geek"
+      "category": "Fantasy"
     },
     {
       "word": "Potion",
-      "category": "Culture geek"
+      "category": "Fantasy"
     },
     {
       "word": "Grimoire",
-      "category": "Culture geek"
+      "category": "Fantasy"
     },
     {
       "word": "Coffre au trésor",
-      "category": "Culture geek"
+      "category": "Fantasy"
     },
     {
       "word": "Épée légendaire",
-      "category": "Culture geek"
+      "category": "Fantasy"
     },
     {
       "word": "Château fort",
-      "category": "Culture geek"
+      "category": "Fantasy"
     },
     {
       "word": "Licorne",
-      "category": "Culture geek"
+      "category": "Fantasy"
     },
     {
       "word": "Kraken",
-      "category": "Culture geek"
+      "category": "Fantasy"
     },
     {
       "word": "Hydre",
-      "category": "Culture geek"
+      "category": "Fantasy"
     },
     {
       "word": "Phénix",
-      "category": "Culture geek"
+      "category": "Fantasy"
+    },
+    {
+      "word": "Dragon",
+      "category": "Fantasy"
     },
     {
       "word": "Vampire",
-      "category": "Culture geek"
+      "category": "Monstre"
     },
     {
       "word": "Loup-garou",
-      "category": "Culture geek"
+      "category": "Monstre"
     },
     {
       "word": "Momie",
-      "category": "Culture geek"
+      "category": "Monstre"
     },
     {
       "word": "Fantôme",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Extraterrestre",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Soucoupe volante",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Astronaute",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Fusée",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Trou noir",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Robot géant",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Cyborg",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Hacker",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Clavier mécanique",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Figurine",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Comic con",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Cosplay",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Jeu de plateau",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Monopoly",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Jenga",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Uno",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Rubik's Cube",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Lego",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Playmobil",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Tardis",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Enterprise",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Spock",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Pistolet laser",
-      "category": "Culture geek"
-    },
-    {
-      "word": "Machine à voyager dans le temps",
-      "category": "Culture geek"
+      "category": "Monstre"
     },
     {
       "word": "Zombie",
-      "category": "Culture geek"
+      "category": "Monstre"
     },
     {
-      "word": "Apocalypse zombie",
-      "category": "Culture geek"
+      "word": "Extraterrestre",
+      "category": "Science-fiction"
     },
     {
-      "word": "Labyrinthe",
-      "category": "Culture geek"
+      "word": "Soucoupe volante",
+      "category": "Science-fiction"
+    },
+    {
+      "word": "Astronaute",
+      "category": "Science-fiction"
+    },
+    {
+      "word": "Fusée",
+      "category": "Science-fiction"
+    },
+    {
+      "word": "Trou noir",
+      "category": "Science-fiction"
+    },
+    {
+      "word": "Robot géant",
+      "category": "Science-fiction"
+    },
+    {
+      "word": "Cyborg",
+      "category": "Science-fiction"
+    },
+    {
+      "word": "Pistolet laser",
+      "category": "Science-fiction"
+    },
+    {
+      "word": "Machine à voyager dans le temps",
+      "category": "Science-fiction"
+    },
+    {
+      "word": "Tardis",
+      "category": "Science-fiction"
+    },
+    {
+      "word": "Spock",
+      "category": "Science-fiction"
+    },
+    {
+      "word": "Donjons et Dragons",
+      "category": "Jeu de société"
+    },
+    {
+      "word": "Dé à 20 faces",
+      "category": "Jeu de société"
+    },
+    {
+      "word": "Maître du jeu",
+      "category": "Jeu de société"
+    },
+    {
+      "word": "Monopoly",
+      "category": "Jeu de société"
+    },
+    {
+      "word": "Jenga",
+      "category": "Jeu de société"
+    },
+    {
+      "word": "Uno",
+      "category": "Jeu de société"
     },
     {
       "word": "Escape game",
-      "category": "Culture geek"
+      "category": "Jeu de société"
     },
     {
-      "word": "Super Nintendo",
-      "category": "Culture geek"
+      "word": "Rubik's Cube",
+      "category": "Jouet culte"
+    },
+    {
+      "word": "Lego",
+      "category": "Jouet culte"
+    },
+    {
+      "word": "Playmobil",
+      "category": "Jouet culte"
+    },
+    {
+      "word": "Figurine",
+      "category": "Jouet culte"
+    },
+    {
+      "word": "Hacker",
+      "category": "Repaire de geek"
+    },
+    {
+      "word": "Clavier mécanique",
+      "category": "Repaire de geek"
+    },
+    {
+      "word": "Comic Con",
+      "category": "Repaire de geek"
+    },
+    {
+      "word": "Japan Expo",
+      "category": "Repaire de geek"
     }
   ],
   "expressions": [
@@ -1848,11 +1806,6 @@
       "hint": "Empereur français"
     },
     {
-      "word": "Mona Lisa",
-      "category": "Célébrité",
-      "hint": "Tableau célèbre"
-    },
-    {
       "word": "Charlie Chaplin",
       "category": "Célébrité",
       "hint": "Acteur muet"
@@ -1871,56 +1824,6 @@
       "word": "Coluche",
       "category": "Célébrité",
       "hint": "Humoriste français"
-    },
-    {
-      "word": "Astérix",
-      "category": "Célébrité",
-      "hint": "Gaulois de BD"
-    },
-    {
-      "word": "Tintin",
-      "category": "Célébrité",
-      "hint": "Reporter de BD"
-    },
-    {
-      "word": "Batman",
-      "category": "Célébrité",
-      "hint": "Super-héros chauve-souris"
-    },
-    {
-      "word": "Mickey Mouse",
-      "category": "Célébrité",
-      "hint": "Souris Disney"
-    },
-    {
-      "word": "Bob l'éponge",
-      "category": "Célébrité",
-      "hint": "Éponge jaune"
-    },
-    {
-      "word": "Pikachu",
-      "category": "Célébrité",
-      "hint": "Pokémon électrique"
-    },
-    {
-      "word": "Mario",
-      "category": "Célébrité",
-      "hint": "Plombier Nintendo"
-    },
-    {
-      "word": "Shrek",
-      "category": "Célébrité",
-      "hint": "Ogre vert"
-    },
-    {
-      "word": "Harry Potter",
-      "category": "Célébrité",
-      "hint": "Sorcier à lunettes"
-    },
-    {
-      "word": "Dark Vador",
-      "category": "Célébrité",
-      "hint": "Star Wars"
     },
     {
       "word": "Elon Musk",
@@ -1959,10 +1862,6 @@
       "category": "Célébrité"
     },
     {
-      "word": "Daft Punk",
-      "category": "Célébrité"
-    },
-    {
       "word": "Kylian Mbappé",
       "category": "Célébrité"
     },
@@ -1976,14 +1875,6 @@
     },
     {
       "word": "Squeezie",
-      "category": "Célébrité"
-    },
-    {
-      "word": "Norman",
-      "category": "Célébrité"
-    },
-    {
-      "word": "Cyprien",
       "category": "Célébrité"
     },
     {
@@ -2031,12 +1922,26 @@
       "category": "Célébrité"
     },
     {
-      "word": "Kiss",
-      "category": "Célébrité"
+      "word": "Daft Punk",
+      "category": "Groupe de musique"
     },
     {
-      "word": "Gandalf",
-      "category": "Célébrité"
+      "word": "Kiss",
+      "category": "Groupe de musique"
+    },
+    {
+      "word": "Astérix",
+      "category": "Perso de BD",
+      "hint": "Gaulois de BD"
+    },
+    {
+      "word": "Tintin",
+      "category": "Perso de BD",
+      "hint": "Reporter de BD"
+    },
+    {
+      "word": "La Joconde",
+      "category": "Tableau célèbre"
     }
   ],
   "disney": [
@@ -2046,7 +1951,8 @@
     },
     {
       "word": "Le Roi Lion",
-      "category": "Film Disney"
+      "category": "Film Disney",
+      "hint": "Hakuna Matata"
     },
     {
       "word": "La Petite Sirène",
@@ -2214,31 +2120,27 @@
     },
     {
       "word": "Toy Story",
-      "category": "Film Disney"
+      "category": "Film Pixar"
     },
     {
       "word": "Le Monde de Nemo",
-      "category": "Film Disney"
-    },
-    {
-      "word": "Les Indestructibles",
-      "category": "Film Disney"
+      "category": "Film Pixar"
     },
     {
       "word": "Cars",
-      "category": "Film Disney"
+      "category": "Film Pixar"
     },
     {
       "word": "Ratatouille",
-      "category": "Film Disney"
+      "category": "Film Pixar"
     },
     {
       "word": "WALL-E",
-      "category": "Film Disney"
+      "category": "Film Pixar"
     },
     {
       "word": "Là-haut",
-      "category": "Film Disney"
+      "category": "Film Pixar"
     }
   ]
 }

@@ -228,6 +228,30 @@ function DrawPlayerView() {
         };
     }, []);
 
+    // Pendant une manche, la page est figée : sur téléphone, dessiner faisait glisser
+    // ou rebondir tout l'écran (défilement / « rubber band » iOS).
+    useEffect(() => {
+        if (gameState !== 'PLAYING') return;
+        const root = document.documentElement;
+        root.classList.add('dr-lock');
+        window.scrollTo(0, 0);
+        return () => root.classList.remove('dr-lock');
+    }, [gameState]);
+
+    // Les gestionnaires tactiles React sont passifs : leur preventDefault est ignoré.
+    // On bloque donc le défilement directement sur le canvas, en non passif.
+    useEffect(() => {
+        const canvas = canvasRef.current;
+        if (gameState !== 'PLAYING' || !isDrawer || !canvas) return;
+        const block = (e) => { if (e.cancelable) e.preventDefault(); };
+        canvas.addEventListener('touchstart', block, { passive: false });
+        canvas.addEventListener('touchmove', block, { passive: false });
+        return () => {
+            canvas.removeEventListener('touchstart', block);
+            canvas.removeEventListener('touchmove', block);
+        };
+    }, [gameState, isDrawer]);
+
     useEffect(() => {
         document.body.classList.add('draw-neon');
         return () => {
@@ -945,7 +969,7 @@ function DrawPlayerView() {
     // ── PLAYING — DESSINATEUR ─────────────────────────────────────────
     if (gameState === 'PLAYING' && isDrawer) {
         return (
-            <div className="dr-app h-[100dvh] max-h-[100dvh] flex flex-col overflow-hidden relative"
+            <div className="dr-app dr-draw-screen h-[100dvh] max-h-[100dvh] flex flex-col overflow-hidden relative"
                 style={{
                     paddingTop: 'max(env(safe-area-inset-top), 6px)',
                     paddingBottom: 'max(env(safe-area-inset-bottom), 6px)',

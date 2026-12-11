@@ -184,6 +184,9 @@ async function seedFromJSON() {
             console.log(`[DATABASE] Migration : ${quizzes.length} quiz apéro importés.`);
         }
 
+        // Mots présents dans d'anciennes versions de drawWords.json puis retirés (voir plus bas).
+        const LEGACY_REMOVED_DRAW_WORDS = [["celebrities", "Mona Lisa"], ["celebrities", "Batman"], ["celebrities", "Mickey Mouse"], ["celebrities", "Bob l'éponge"], ["celebrities", "Pikachu"], ["celebrities", "Mario"], ["celebrities", "Shrek"], ["celebrities", "Harry Potter"], ["celebrities", "Dark Vador"], ["movies", "Le Roi Lion"], ["movies", "Retour vers le Futur"], ["movies", "Les Dents de la Mer"], ["movies", "Ratatouille"], ["movies", "Nemo"], ["movies", "La Reine des Neiges"], ["movies", "Gladiator"], ["expressions", "Poisson d'avril"], ["expressions", "Avoir la tête dans les nuages"], ["disney", "Les Indestructibles"], ["movies", "Psychose"], ["movies", "Toy Story"], ["movies", "Le Monde de Nemo"], ["series", "Trône de fer"], ["series", "Dragon"], ["series", "Donut"], ["series", "Zombie"], ["series", "Wednesday"], ["series", "La Chose"], ["series", "Pokémon"], ["series", "Chapeau melon"], ["series", "Dragon Ball"], ["super_heros", "Bouclier"], ["anime", "Captain Tsubasa"], ["anime", "Japan Expo"], ["anime", "Godzilla"], ["internet", "Vidéo de chat"], ["internet", "Licorne"], ["internet", "Cookie"], ["internet", "Nuage (cloud)"], ["internet", "NFT"], ["geek", "Comic con"], ["geek", "Cosplay"], ["geek", "Jeu de plateau"], ["geek", "Enterprise"], ["geek", "Apocalypse zombie"], ["geek", "Labyrinthe"], ["geek", "Super Nintendo"], ["celebrities", "Norman"], ["celebrities", "Cyprien"], ["celebrities", "Gandalf"]];
+
         // 3. Seeding Draw Words
         // Note : hors de server/data/ (volume Docker) — comme colorCharacters.json. Dans le volume,
         // le fichier de l'image n'écrase jamais la copie figée au premier démarrage : les mots ajoutés
@@ -222,6 +225,28 @@ async function seedFromJSON() {
                     RETIRED_DRAW_CATEGORIES
                 );
                 if (retired?.changes) console.log(`[DATABASE] Migration : ${retired.changes} mots de thèmes retirés supprimés.`);
+                // Mots retirés de drawWords.json : on les supprime aussi de la base, sinon ils
+                // restent jouables (ex. « Donut » annoncé comme une série). Seuls les mots qui
+                // venaient du fichier sont visés : ceux ajoutés depuis l'admin sont conservés.
+                // La liste des mots du fichier est mémorisée à chaque synchro ; pour les bases
+                // synchronisées avant ce mécanisme, LEGACY_REMOVED_DRAW_WORDS liste les mots retirés.
+                const seedPairs = [];
+                for (const categoryKey of Object.keys(data)) {
+                    for (const item of data[categoryKey] || []) seedPairs.push([categoryKey, item.word]);
+                }
+                const seedSet = new Set(seedPairs.map(([k, w]) => `${k}\u0000${w}`));
+                const prevMeta = await db.get(`SELECT value FROM app_meta WHERE key = 'draw_words_seed_pairs'`);
+                let previousPairs = LEGACY_REMOVED_DRAW_WORDS;
+                try { if (prevMeta?.value) previousPairs = JSON.parse(prevMeta.value); } catch { /* liste illisible : on garde l'héritage */ }
+                let dropped = 0;
+                for (const [k, w] of previousPairs) {
+                    if (seedSet.has(`${k}\u0000${w}`)) continue;
+                    const r = await db.run('DELETE FROM draw_words WHERE categoryKey = ? AND word = ?', [k, w]);
+                    dropped += r?.changes || 0;
+                }
+                if (dropped) console.log(`[DATABASE] Migration : ${dropped} mots retirés de drawWords.json supprimés.`);
+                await db.run(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('draw_words_seed_pairs', ?)`, [JSON.stringify(seedPairs)]);
+
                 await db.run(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('draw_words_seed_hash', ?)`, [hash]);
                 console.log(`[DATABASE] Migration : ${totalWords} mots pictionary synchronisés.`);
             }

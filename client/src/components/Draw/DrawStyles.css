@@ -817,3 +817,24 @@ body.draw-neon .dr-avatar-choice img { display: block; width: 100%; height: 100%
 @media (max-width: 360px) {
     body.draw-neon .dr-avatar-choice { width: 48px; height: 48px; flex-basis: 48px; }
 }
+
+/* Manche en cours : page figée (plus de défilement ni de rebond sous le doigt) */
+html.dr-lock,
+html.dr-lock body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+html.dr-lock body {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+}
+/* Écran du dessinateur : aucun geste du navigateur (défilement, zoom à deux doigts,
+   double-tap) — les boutons restent cliquables. */
+.dr-draw-screen {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
