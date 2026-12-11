@@ -154,7 +154,8 @@ class GeoGameManager extends RoomBase {
                 'Switzerland', 'Norway', 'Finland', 'Poland', 'Hungary', 'Romania',
                 'Bulgaria', 'Greece', 'Croatia', 'Slovenia', 'Serbia', 'Ireland',
                 'Slovakia', 'Estonia', 'Latvia', 'Lithuania', 'Albania', 'Montenegro',
-                'North Macedonia', 'Bosnia and Herzegovina', 'Ukraine', 'Belarus', 'Moldova'
+                'North Macedonia', 'Bosnia and Herzegovina', 'Ukraine', 'Belarus', 'Moldova',
+                'Iceland', 'Malta', 'Cyprus', 'Luxembourg', 'Monaco'
             ],
             asia: [
                 'Japan', 'South Korea', 'China', 'Taiwan', 'Hong Kong', 'Macau',

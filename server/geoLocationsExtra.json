@@ -1,0 +1,2240 @@
+[
+ {
+  "city": "Mont-Saint-Michel",
+  "lat": 48.6361,
+  "lng": -1.5115,
+  "country": "France"
+ },
+ {
+  "city": "Carcassonne - Cité médiévale",
+  "lat": 43.2063,
+  "lng": 2.3637,
+  "country": "France"
+ },
+ {
+  "city": "Pont du Gard",
+  "lat": 43.9475,
+  "lng": 4.5352,
+  "country": "France"
+ },
+ {
+  "city": "Chamonix - Mont Blanc",
+  "lat": 45.9237,
+  "lng": 6.8694,
+  "country": "France"
+ },
+ {
+  "city": "Strasbourg - Cathédrale",
+  "lat": 48.5819,
+  "lng": 7.7511,
+  "country": "France"
+ },
+ {
+  "city": "Bordeaux - Place de la Bourse",
+  "lat": 44.8412,
+  "lng": -0.5699,
+  "country": "France"
+ },
+ {
+  "city": "Lyon - Basilique de Fourvière",
+  "lat": 45.7623,
+  "lng": 4.8227,
+  "country": "France"
+ },
+ {
+  "city": "Marseille - Vieux-Port",
+  "lat": 43.2951,
+  "lng": 5.3745,
+  "country": "France"
+ },
+ {
+  "city": "Annecy - Vieille ville",
+  "lat": 45.8992,
+  "lng": 6.1294,
+  "country": "France"
+ },
+ {
+  "city": "Colmar - Petite Venise",
+  "lat": 48.0794,
+  "lng": 7.3558,
+  "country": "France"
+ },
+ {
+  "city": "Rocamadour",
+  "lat": 44.7993,
+  "lng": 1.6178,
+  "country": "France"
+ },
+ {
+  "city": "Étretat - Falaises",
+  "lat": 49.7071,
+  "lng": 0.1957,
+  "country": "France"
+ },
+ {
+  "city": "Versailles - Château",
+  "lat": 48.8049,
+  "lng": 2.1204,
+  "country": "France"
+ },
+ {
+  "city": "Lille - Grand-Place",
+  "lat": 50.6371,
+  "lng": 3.0635,
+  "country": "France"
+ },
+ {
+  "city": "Biarritz - Grande Plage",
+  "lat": 43.4832,
+  "lng": -1.5586,
+  "country": "France"
+ },
+ {
+  "city": "Saint-Malo - Remparts",
+  "lat": 48.6493,
+  "lng": -2.0257,
+  "country": "France"
+ },
+ {
+  "city": "Avignon - Palais des Papes",
+  "lat": 43.9508,
+  "lng": 4.807,
+  "country": "France"
+ },
+ {
+  "city": "Gordes",
+  "lat": 43.9115,
+  "lng": 5.2007,
+  "country": "France"
+ },
+ {
+  "city": "Menton - Vieille ville",
+  "lat": 43.7747,
+  "lng": 7.5001,
+  "country": "France"
+ },
+ {
+  "city": "Honfleur - Vieux Bassin",
+  "lat": 49.419,
+  "lng": 0.2337,
+  "country": "France"
+ },
+ {
+  "city": "Edinburgh - Château",
+  "lat": 55.9486,
+  "lng": -3.1999,
+  "country": "UK"
+ },
+ {
+  "city": "Stonehenge",
+  "lat": 51.1789,
+  "lng": -1.8262,
+  "country": "UK"
+ },
+ {
+  "city": "Bath - Bains romains",
+  "lat": 51.3811,
+  "lng": -2.359,
+  "country": "UK"
+ },
+ {
+  "city": "Oxford - Radcliffe Camera",
+  "lat": 51.7534,
+  "lng": -1.254,
+  "country": "UK"
+ },
+ {
+  "city": "Cambridge - King's College",
+  "lat": 52.2043,
+  "lng": 0.1165,
+  "country": "UK"
+ },
+ {
+  "city": "York - Minster",
+  "lat": 53.9621,
+  "lng": -1.0819,
+  "country": "UK"
+ },
+ {
+  "city": "Giant's Causeway",
+  "lat": 55.2408,
+  "lng": -6.5116,
+  "country": "UK"
+ },
+ {
+  "city": "Loch Ness - Urquhart Castle",
+  "lat": 57.3244,
+  "lng": -4.4418,
+  "country": "UK"
+ },
+ {
+  "city": "Brighton - Jetée",
+  "lat": 50.8153,
+  "lng": -0.137,
+  "country": "UK"
+ },
+ {
+  "city": "Manchester - Old Trafford",
+  "lat": 53.4631,
+  "lng": -2.2913,
+  "country": "UK"
+ },
+ {
+  "city": "Glasgow - Cathédrale",
+  "lat": 55.8618,
+  "lng": -4.234,
+  "country": "UK"
+ },
+ {
+  "city": "Dover - Falaises blanches",
+  "lat": 51.1279,
+  "lng": 1.3341,
+  "country": "UK"
+ },
+ {
+  "city": "Belfast - Titanic Quarter",
+  "lat": 54.6081,
+  "lng": -5.91,
+  "country": "UK"
+ },
+ {
+  "city": "Dublin - Trinity College",
+  "lat": 53.3438,
+  "lng": -6.2546,
+  "country": "Ireland"
+ },
+ {
+  "city": "Falaises de Moher",
+  "lat": 52.9715,
+  "lng": -9.4309,
+  "country": "Ireland"
+ },
+ {
+  "city": "Galway - Quartier latin",
+  "lat": 53.2707,
+  "lng": -9.0568,
+  "country": "Ireland"
+ },
+ {
+  "city": "Blarney Castle",
+  "lat": 51.9291,
+  "lng": -8.5708,
+  "country": "Ireland"
+ },
+ {
+  "city": "Killarney",
+  "lat": 52.0599,
+  "lng": -9.5044,
+  "country": "Ireland"
+ },
+ {
+  "city": "Venise - Place Saint-Marc",
+  "lat": 45.434,
+  "lng": 12.3388,
+  "country": "Italy"
+ },
+ {
+  "city": "Pompéi",
+  "lat": 40.7511,
+  "lng": 14.4869,
+  "country": "Italy"
+ },
+ {
+  "city": "Amalfi",
+  "lat": 40.634,
+  "lng": 14.6027,
+  "country": "Italy"
+ },
+ {
+  "city": "Positano",
+  "lat": 40.6281,
+  "lng": 14.485,
+  "country": "Italy"
+ },
+ {
+  "city": "Cinque Terre - Manarola",
+  "lat": 44.1058,
+  "lng": 9.7295,
+  "country": "Italy"
+ },
+ {
+  "city": "Matera - Sassi",
+  "lat": 40.6663,
+  "lng": 16.6043,
+  "country": "Italy"
+ },
+ {
+  "city": "Vérone - Arène",
+  "lat": 45.439,
+  "lng": 10.9944,
+  "country": "Italy"
+ },
+ {
+  "city": "Taormine",
+  "lat": 37.8516,
+  "lng": 15.2853,
+  "country": "Italy"
+ },
+ {
+  "city": "Sienne - Piazza del Campo",
+  "lat": 43.3186,
+  "lng": 11.3306,
+  "country": "Italy"
+ },
+ {
+  "city": "Turin - Mole Antonelliana",
+  "lat": 45.0689,
+  "lng": 7.693,
+  "country": "Italy"
+ },
+ {
+  "city": "Bellagio - Lac de Côme",
+  "lat": 45.9856,
+  "lng": 9.261,
+  "country": "Italy"
+ },
+ {
+  "city": "Capri",
+  "lat": 40.5532,
+  "lng": 14.2222,
+  "country": "Italy"
+ },
+ {
+  "city": "Alberobello - Trulli",
+  "lat": 40.7849,
+  "lng": 17.237,
+  "country": "Italy"
+ },
+ {
+  "city": "Palerme - Cathédrale",
+  "lat": 38.1141,
+  "lng": 13.3566,
+  "country": "Italy"
+ },
+ {
+  "city": "Grenade - Alhambra",
+  "lat": 37.176,
+  "lng": -3.5881,
+  "country": "Spain"
+ },
+ {
+  "city": "Madrid - Palais royal",
+  "lat": 40.418,
+  "lng": -3.7143,
+  "country": "Spain"
+ },
+ {
+  "city": "Séville - Plaza de España",
+  "lat": 37.3772,
+  "lng": -5.9869,
+  "country": "Spain"
+ },
+ {
+  "city": "Valence - Cité des Arts et des Sciences",
+  "lat": 39.454,
+  "lng": -0.3507,
+  "country": "Spain"
+ },
+ {
+  "city": "Tolède",
+  "lat": 39.8628,
+  "lng": -4.0273,
+  "country": "Spain"
+ },
+ {
+  "city": "Saint-Jacques-de-Compostelle - Cathédrale",
+  "lat": 42.8806,
+  "lng": -8.5447,
+  "country": "Spain"
+ },
+ {
+  "city": "Ségovie - Aqueduc",
+  "lat": 40.948,
+  "lng": -4.1184,
+  "country": "Spain"
+ },
+ {
+  "city": "Saint-Sébastien - Playa de la Concha",
+  "lat": 43.3183,
+  "lng": -1.9812,
+  "country": "Spain"
+ },
+ {
+  "city": "Cordoue - Mosquée-cathédrale",
+  "lat": 37.8789,
+  "lng": -4.7794,
+  "country": "Spain"
+ },
+ {
+  "city": "Ronda - Puente Nuevo",
+  "lat": 36.7416,
+  "lng": -5.167,
+  "country": "Spain"
+ },
+ {
+  "city": "Palma - Cathédrale",
+  "lat": 39.5675,
+  "lng": 2.6485,
+  "country": "Spain"
+ },
+ {
+  "city": "Ibiza - Dalt Vila",
+  "lat": 38.9067,
+  "lng": 1.4377,
+  "country": "Spain"
+ },
+ {
+  "city": "Tenerife - Teide",
+  "lat": 28.2723,
+  "lng": -16.6425,
+  "country": "Spain"
+ },
+ {
+  "city": "Pampelune - Plaza del Castillo",
+  "lat": 42.8169,
+  "lng": -1.6432,
+  "country": "Spain"
+ },
+ {
+  "city": "Château de Neuschwanstein",
+  "lat": 47.5576,
+  "lng": 10.7498,
+  "country": "Germany"
+ },
+ {
+  "city": "Cologne - Cathédrale",
+  "lat": 50.9413,
+  "lng": 6.9583,
+  "country": "Germany"
+ },
+ {
+  "city": "Hambourg - Elbphilharmonie",
+  "lat": 53.5413,
+  "lng": 9.9841,
+  "country": "Germany"
+ },
+ {
+  "city": "Heidelberg - Château",
+  "lat": 49.4107,
+  "lng": 8.7153,
+  "country": "Germany"
+ },
+ {
+  "city": "Rothenburg ob der Tauber",
+  "lat": 49.3772,
+  "lng": 10.1792,
+  "country": "Germany"
+ },
+ {
+  "city": "Nuremberg - Kaiserburg",
+  "lat": 49.4578,
+  "lng": 11.0757,
+  "country": "Germany"
+ },
+ {
+  "city": "Trèves - Porta Nigra",
+  "lat": 49.7596,
+  "lng": 6.6442,
+  "country": "Germany"
+ },
+ {
+  "city": "Lübeck - Holstentor",
+  "lat": 53.8661,
+  "lng": 10.6797,
+  "country": "Germany"
+ },
+ {
+  "city": "Bamberg - Vieille ville",
+  "lat": 49.8917,
+  "lng": 10.8918,
+  "country": "Germany"
+ },
+ {
+  "city": "Rotterdam - Pont Érasme",
+  "lat": 51.9091,
+  "lng": 4.4872,
+  "country": "Netherlands"
+ },
+ {
+  "city": "Delft - Markt",
+  "lat": 52.0116,
+  "lng": 4.3571,
+  "country": "Netherlands"
+ },
+ {
+  "city": "Zaanse Schans",
+  "lat": 52.4742,
+  "lng": 4.8167,
+  "country": "Netherlands"
+ },
+ {
+  "city": "Efteling",
+  "lat": 51.6496,
+  "lng": 5.0439,
+  "country": "Netherlands"
+ },
+ {
+  "city": "Kinderdijk",
+  "lat": 51.883,
+  "lng": 4.637,
+  "country": "Netherlands"
+ },
+ {
+  "city": "La Haye - Binnenhof",
+  "lat": 52.0795,
+  "lng": 4.3135,
+  "country": "Netherlands"
+ },
+ {
+  "city": "Liège - Gare de Calatrava",
+  "lat": 50.6246,
+  "lng": 5.5663,
+  "country": "Belgium"
+ },
+ {
+  "city": "Genève - Jet d'eau",
+  "lat": 46.2073,
+  "lng": 6.155,
+  "country": "Switzerland"
+ },
+ {
+  "city": "Interlaken",
+  "lat": 46.6863,
+  "lng": 7.8632,
+  "country": "Switzerland"
+ },
+ {
+  "city": "Château de Chillon",
+  "lat": 46.4143,
+  "lng": 6.9278,
+  "country": "Switzerland"
+ },
+ {
+  "city": "Lauterbrunnen",
+  "lat": 46.5937,
+  "lng": 7.9087,
+  "country": "Switzerland"
+ },
+ {
+  "city": "Salzbourg - Mozartplatz",
+  "lat": 47.7981,
+  "lng": 13.0436,
+  "country": "Austria"
+ },
+ {
+  "city": "Hallstatt",
+  "lat": 47.5622,
+  "lng": 13.6493,
+  "country": "Austria"
+ },
+ {
+  "city": "Graz - Tour de l'Horloge",
+  "lat": 47.0733,
+  "lng": 15.4376,
+  "country": "Austria"
+ },
+ {
+  "city": "Prague - Pont Charles",
+  "lat": 50.0865,
+  "lng": 14.4114,
+  "country": "Czech Republic"
+ },
+ {
+  "city": "Český Krumlov",
+  "lat": 48.8127,
+  "lng": 14.3175,
+  "country": "Czech Republic"
+ },
+ {
+  "city": "Brno - Špilberk",
+  "lat": 49.1943,
+  "lng": 16.5997,
+  "country": "Czech Republic"
+ },
+ {
+  "city": "Kutná Hora - Sainte-Barbe",
+  "lat": 49.9455,
+  "lng": 15.2614,
+  "country": "Czech Republic"
+ },
+ {
+  "city": "Budapest - Parlement",
+  "lat": 47.507,
+  "lng": 19.0457,
+  "country": "Hungary"
+ },
+ {
+  "city": "Eger - Château",
+  "lat": 47.9025,
+  "lng": 20.3772,
+  "country": "Hungary"
+ },
+ {
+  "city": "Varsovie - Vieille ville",
+  "lat": 52.2497,
+  "lng": 21.0122,
+  "country": "Poland"
+ },
+ {
+  "city": "Gdańsk - Długi Targ",
+  "lat": 54.3485,
+  "lng": 18.6533,
+  "country": "Poland"
+ },
+ {
+  "city": "Wrocław - Rynek",
+  "lat": 51.11,
+  "lng": 17.0326,
+  "country": "Poland"
+ },
+ {
+  "city": "Bucarest - Palais du Parlement",
+  "lat": 44.4275,
+  "lng": 26.0875,
+  "country": "Romania"
+ },
+ {
+  "city": "Brașov - Piața Sfatului",
+  "lat": 45.6427,
+  "lng": 25.5887,
+  "country": "Romania"
+ },
+ {
+  "city": "Château de Bran",
+  "lat": 45.5149,
+  "lng": 25.3672,
+  "country": "Romania"
+ },
+ {
+  "city": "Sibiu - Piața Mare",
+  "lat": 45.7978,
+  "lng": 24.152,
+  "country": "Romania"
+ },
+ {
+  "city": "Sofia - Cathédrale Alexandre Nevski",
+  "lat": 42.6958,
+  "lng": 23.3328,
+  "country": "Bulgaria"
+ },
+ {
+  "city": "Plovdiv - Théâtre antique",
+  "lat": 42.1472,
+  "lng": 24.7513,
+  "country": "Bulgaria"
+ },
+ {
+  "city": "Veliko Tarnovo",
+  "lat": 43.0757,
+  "lng": 25.6172,
+  "country": "Bulgaria"
+ },
+ {
+  "city": "Météores",
+  "lat": 39.7217,
+  "lng": 21.6306,
+  "country": "Greece"
+ },
+ {
+  "city": "Delphes",
+  "lat": 38.4824,
+  "lng": 22.501,
+  "country": "Greece"
+ },
+ {
+  "city": "Thessalonique - Tour Blanche",
+  "lat": 40.6264,
+  "lng": 22.9484,
+  "country": "Greece"
+ },
+ {
+  "city": "Mykonos - Chora",
+  "lat": 37.4467,
+  "lng": 25.3289,
+  "country": "Greece"
+ },
+ {
+  "city": "Crète - Knossos",
+  "lat": 35.298,
+  "lng": 25.1631,
+  "country": "Greece"
+ },
+ {
+  "city": "Rhodes - Vieille ville",
+  "lat": 36.4412,
+  "lng": 28.2256,
+  "country": "Greece"
+ },
+ {
+  "city": "Dubrovnik - Vieille ville",
+  "lat": 42.641,
+  "lng": 18.11,
+  "country": "Croatia"
+ },
+ {
+  "city": "Lacs de Plitvice",
+  "lat": 44.8654,
+  "lng": 15.582,
+  "country": "Croatia"
+ },
+ {
+  "city": "Zagreb - Place Jelačić",
+  "lat": 45.813,
+  "lng": 15.9772,
+  "country": "Croatia"
+ },
+ {
+  "city": "Hvar",
+  "lat": 43.1729,
+  "lng": 16.4411,
+  "country": "Croatia"
+ },
+ {
+  "city": "Rovinj",
+  "lat": 45.0812,
+  "lng": 13.6387,
+  "country": "Croatia"
+ },
+ {
+  "city": "Bled - Lac",
+  "lat": 46.3683,
+  "lng": 14.1146,
+  "country": "Slovenia"
+ },
+ {
+  "city": "Ljubljana - Triple Pont",
+  "lat": 46.0506,
+  "lng": 14.5062,
+  "country": "Slovenia"
+ },
+ {
+  "city": "Piran",
+  "lat": 45.5283,
+  "lng": 13.5683,
+  "country": "Slovenia"
+ },
+ {
+  "city": "Belgrade - Forteresse de Kalemegdan",
+  "lat": 44.8231,
+  "lng": 20.45,
+  "country": "Serbia"
+ },
+ {
+  "city": "Novi Sad - Petrovaradin",
+  "lat": 45.253,
+  "lng": 19.8633,
+  "country": "Serbia"
+ },
+ {
+  "city": "Kotor",
+  "lat": 42.4247,
+  "lng": 18.7712,
+  "country": "Montenegro"
+ },
+ {
+  "city": "Budva",
+  "lat": 42.2864,
+  "lng": 18.84,
+  "country": "Montenegro"
+ },
+ {
+  "city": "Sveti Stefan",
+  "lat": 42.2547,
+  "lng": 18.8933,
+  "country": "Montenegro"
+ },
+ {
+  "city": "Tirana - Place Skanderbeg",
+  "lat": 41.3275,
+  "lng": 19.8187,
+  "country": "Albania"
+ },
+ {
+  "city": "Berat",
+  "lat": 40.7058,
+  "lng": 19.9522,
+  "country": "Albania"
+ },
+ {
+  "city": "Skopje - Pont de pierre",
+  "lat": 41.9965,
+  "lng": 21.4314,
+  "country": "North Macedonia"
+ },
+ {
+  "city": "Ohrid - Lac",
+  "lat": 41.1172,
+  "lng": 20.8016,
+  "country": "North Macedonia"
+ },
+ {
+  "city": "Sarajevo - Baščaršija",
+  "lat": 43.8597,
+  "lng": 18.4313,
+  "country": "Bosnia and Herzegovina"
+ },
+ {
+  "city": "Mostar - Stari Most",
+  "lat": 43.3373,
+  "lng": 17.815,
+  "country": "Bosnia and Herzegovina"
+ },
+ {
+  "city": "Tallinn - Vieille ville",
+  "lat": 59.437,
+  "lng": 24.7454,
+  "country": "Estonia"
+ },
+ {
+  "city": "Vilnius - Cathédrale",
+  "lat": 54.6857,
+  "lng": 25.2879,
+  "country": "Lithuania"
+ },
+ {
+  "city": "Trakai - Château",
+  "lat": 54.6522,
+  "lng": 24.934,
+  "country": "Lithuania"
+ },
+ {
+  "city": "Helsinki - Cathédrale",
+  "lat": 60.1699,
+  "lng": 24.9524,
+  "country": "Finland"
+ },
+ {
+  "city": "Rovaniemi - Village du Père Noël",
+  "lat": 66.5436,
+  "lng": 25.8472,
+  "country": "Finland"
+ },
+ {
+  "city": "Göteborg - Haga",
+  "lat": 57.6988,
+  "lng": 11.9558,
+  "country": "Sweden"
+ },
+ {
+  "city": "Jukkasjärvi - Ice Hotel",
+  "lat": 67.8505,
+  "lng": 20.599,
+  "country": "Sweden"
+ },
+ {
+  "city": "Malmö - Turning Torso",
+  "lat": 55.6131,
+  "lng": 12.9763,
+  "country": "Sweden"
+ },
+ {
+  "city": "Oslo - Opéra",
+  "lat": 59.9071,
+  "lng": 10.753,
+  "country": "Norway"
+ },
+ {
+  "city": "Geirangerfjord",
+  "lat": 62.1049,
+  "lng": 7.2056,
+  "country": "Norway"
+ },
+ {
+  "city": "Tromsø - Cathédrale arctique",
+  "lat": 69.6489,
+  "lng": 18.9553,
+  "country": "Norway"
+ },
+ {
+  "city": "Lofoten - Reine",
+  "lat": 67.9323,
+  "lng": 13.0887,
+  "country": "Norway"
+ },
+ {
+  "city": "Copenhague - Nyhavn",
+  "lat": 55.6798,
+  "lng": 12.5917,
+  "country": "Denmark"
+ },
+ {
+  "city": "Odense - Maison d'Andersen",
+  "lat": 55.396,
+  "lng": 10.3883,
+  "country": "Denmark"
+ },
+ {
+  "city": "Aarhus - ARoS",
+  "lat": 56.1534,
+  "lng": 10.2,
+  "country": "Denmark"
+ },
+ {
+  "city": "Sintra - Palais de Pena",
+  "lat": 38.7876,
+  "lng": -9.3906,
+  "country": "Portugal"
+ },
+ {
+  "city": "Évora - Temple romain",
+  "lat": 38.5726,
+  "lng": -7.9076,
+  "country": "Portugal"
+ },
+ {
+  "city": "Algarve - Benagil",
+  "lat": 37.087,
+  "lng": -8.4215,
+  "country": "Portugal"
+ },
+ {
+  "city": "Funchal - Madère",
+  "lat": 32.65,
+  "lng": -16.9086,
+  "country": "Portugal"
+ },
+ {
+  "city": "Reykjavik - Hallgrímskirkja",
+  "lat": 64.1417,
+  "lng": -21.9266,
+  "country": "Iceland"
+ },
+ {
+  "city": "Gullfoss",
+  "lat": 64.3271,
+  "lng": -20.1199,
+  "country": "Iceland"
+ },
+ {
+  "city": "Skógafoss",
+  "lat": 63.5321,
+  "lng": -19.5114,
+  "country": "Iceland"
+ },
+ {
+  "city": "Jökulsárlón",
+  "lat": 64.0484,
+  "lng": -16.179,
+  "country": "Iceland"
+ },
+ {
+  "city": "Blue Lagoon",
+  "lat": 63.8804,
+  "lng": -22.4495,
+  "country": "Iceland"
+ },
+ {
+  "city": "Þingvellir",
+  "lat": 64.2559,
+  "lng": -21.13,
+  "country": "Iceland"
+ },
+ {
+  "city": "La Valette",
+  "lat": 35.8989,
+  "lng": 14.5146,
+  "country": "Malta"
+ },
+ {
+  "city": "Mdina",
+  "lat": 35.886,
+  "lng": 14.403,
+  "country": "Malta"
+ },
+ {
+  "city": "Paphos - Port",
+  "lat": 34.7545,
+  "lng": 32.4075,
+  "country": "Cyprus"
+ },
+ {
+  "city": "Nicosie - Ligne verte",
+  "lat": 35.174,
+  "lng": 33.36,
+  "country": "Cyprus"
+ },
+ {
+  "city": "Luxembourg - Casemates du Bock",
+  "lat": 49.6116,
+  "lng": 6.1319,
+  "country": "Luxembourg"
+ },
+ {
+  "city": "Monaco - Casino de Monte-Carlo",
+  "lat": 43.7396,
+  "lng": 7.4276,
+  "country": "Monaco"
+ },
+ {
+  "city": "Mount Rushmore",
+  "lat": 43.8791,
+  "lng": -103.4591,
+  "country": "USA"
+ },
+ {
+  "city": "Yellowstone - Old Faithful",
+  "lat": 44.4605,
+  "lng": -110.8281,
+  "country": "USA"
+ },
+ {
+  "city": "Boston - Faneuil Hall",
+  "lat": 42.3601,
+  "lng": -71.0545,
+  "country": "USA"
+ },
+ {
+  "city": "Yosemite Valley",
+  "lat": 37.7456,
+  "lng": -119.5936,
+  "country": "USA"
+ },
+ {
+  "city": "Monument Valley",
+  "lat": 36.998,
+  "lng": -110.0985,
+  "country": "USA"
+ },
+ {
+  "city": "Niagara Falls - côté américain",
+  "lat": 43.0828,
+  "lng": -79.0742,
+  "country": "USA"
+ },
+ {
+  "city": "Nashville - Broadway",
+  "lat": 36.161,
+  "lng": -86.7785,
+  "country": "USA"
+ },
+ {
+  "city": "Austin - Congress Avenue",
+  "lat": 30.2747,
+  "lng": -97.7404,
+  "country": "USA"
+ },
+ {
+  "city": "San Diego - Gaslamp Quarter",
+  "lat": 32.7113,
+  "lng": -117.1599,
+  "country": "USA"
+ },
+ {
+  "city": "Philadelphie - Independence Hall",
+  "lat": 39.9489,
+  "lng": -75.15,
+  "country": "USA"
+ },
+ {
+  "city": "Savannah - Forsyth Park",
+  "lat": 32.0684,
+  "lng": -81.0963,
+  "country": "USA"
+ },
+ {
+  "city": "Zion National Park",
+  "lat": 37.2982,
+  "lng": -113.0263,
+  "country": "USA"
+ },
+ {
+  "city": "Moab - Main Street",
+  "lat": 38.5733,
+  "lng": -109.5498,
+  "country": "USA"
+ },
+ {
+  "city": "Lake Tahoe",
+  "lat": 39.0968,
+  "lng": -120.0324,
+  "country": "USA"
+ },
+ {
+  "city": "Santa Monica - Pier",
+  "lat": 34.0092,
+  "lng": -118.4973,
+  "country": "USA"
+ },
+ {
+  "city": "Key West - Duval Street",
+  "lat": 24.5551,
+  "lng": -81.8,
+  "country": "USA"
+ },
+ {
+  "city": "Denver - Union Station",
+  "lat": 39.7527,
+  "lng": -105,
+  "country": "USA"
+ },
+ {
+  "city": "Salt Lake City - Temple Square",
+  "lat": 40.7707,
+  "lng": -111.8919,
+  "country": "USA"
+ },
+ {
+  "city": "Portland - Pioneer Square",
+  "lat": 45.5189,
+  "lng": -122.6795,
+  "country": "USA"
+ },
+ {
+  "city": "Atlanta - Centennial Olympic Park",
+  "lat": 33.7606,
+  "lng": -84.3934,
+  "country": "USA"
+ },
+ {
+  "city": "Banff - Avenue",
+  "lat": 51.1784,
+  "lng": -115.5708,
+  "country": "Canada"
+ },
+ {
+  "city": "Montréal - Basilique Notre-Dame",
+  "lat": 45.5045,
+  "lng": -73.5566,
+  "country": "Canada"
+ },
+ {
+  "city": "Niagara Falls - Chutes canadiennes",
+  "lat": 43.0896,
+  "lng": -79.0849,
+  "country": "Canada"
+ },
+ {
+  "city": "Victoria - Parlement",
+  "lat": 48.4199,
+  "lng": -123.3702,
+  "country": "Canada"
+ },
+ {
+  "city": "Halifax - Citadelle",
+  "lat": 44.6478,
+  "lng": -63.5806,
+  "country": "Canada"
+ },
+ {
+  "city": "Lac Louise",
+  "lat": 51.4254,
+  "lng": -116.1773,
+  "country": "Canada"
+ },
+ {
+  "city": "Whistler Village",
+  "lat": 50.1163,
+  "lng": -122.9574,
+  "country": "Canada"
+ },
+ {
+  "city": "Peggy's Cove",
+  "lat": 44.4919,
+  "lng": -63.9183,
+  "country": "Canada"
+ },
+ {
+  "city": "Chichén Itzá",
+  "lat": 20.6843,
+  "lng": -88.5678,
+  "country": "Mexico"
+ },
+ {
+  "city": "Tulum - Ruines",
+  "lat": 20.2146,
+  "lng": -87.429,
+  "country": "Mexico"
+ },
+ {
+  "city": "Guanajuato - Centre historique",
+  "lat": 21.019,
+  "lng": -101.2574,
+  "country": "Mexico"
+ },
+ {
+  "city": "Oaxaca - Santo Domingo",
+  "lat": 17.0654,
+  "lng": -96.7236,
+  "country": "Mexico"
+ },
+ {
+  "city": "Cancún - Zone hôtelière",
+  "lat": 21.135,
+  "lng": -86.746,
+  "country": "Mexico"
+ },
+ {
+  "city": "Puebla - Zócalo",
+  "lat": 19.0438,
+  "lng": -98.1982,
+  "country": "Mexico"
+ },
+ {
+  "city": "Teotihuacán",
+  "lat": 19.6925,
+  "lng": -98.8438,
+  "country": "Mexico"
+ },
+ {
+  "city": "Rio - Pain de Sucre",
+  "lat": -22.9487,
+  "lng": -43.1566,
+  "country": "Brazil"
+ },
+ {
+  "city": "São Paulo - Avenida Paulista",
+  "lat": -23.5614,
+  "lng": -46.6559,
+  "country": "Brazil"
+ },
+ {
+  "city": "Salvador - Pelourinho",
+  "lat": -12.9714,
+  "lng": -38.5124,
+  "country": "Brazil"
+ },
+ {
+  "city": "Brasilia - Congrès national",
+  "lat": -15.7998,
+  "lng": -47.8645,
+  "country": "Brazil"
+ },
+ {
+  "city": "Paraty - Centre historique",
+  "lat": -23.2178,
+  "lng": -44.7131,
+  "country": "Brazil"
+ },
+ {
+  "city": "Olinda",
+  "lat": -8.01,
+  "lng": -34.855,
+  "country": "Brazil"
+ },
+ {
+  "city": "Mendoza - Plaza Independencia",
+  "lat": -32.8895,
+  "lng": -68.8458,
+  "country": "Argentina"
+ },
+ {
+  "city": "Ushuaïa",
+  "lat": -54.8019,
+  "lng": -68.303,
+  "country": "Argentina"
+ },
+ {
+  "city": "Bariloche - Centro Cívico",
+  "lat": -41.1335,
+  "lng": -71.3103,
+  "country": "Argentina"
+ },
+ {
+  "city": "Salta - Plaza 9 de Julio",
+  "lat": -24.7883,
+  "lng": -65.4106,
+  "country": "Argentina"
+ },
+ {
+  "city": "Valparaíso",
+  "lat": -33.0458,
+  "lng": -71.6197,
+  "country": "Chile"
+ },
+ {
+  "city": "San Pedro de Atacama",
+  "lat": -22.9087,
+  "lng": -68.1997,
+  "country": "Chile"
+ },
+ {
+  "city": "Hanga Roa - Île de Pâques",
+  "lat": -27.15,
+  "lng": -109.4333,
+  "country": "Chile"
+ },
+ {
+  "city": "Pucón",
+  "lat": -39.2823,
+  "lng": -71.9542,
+  "country": "Chile"
+ },
+ {
+  "city": "Cusco - Plaza de Armas",
+  "lat": -13.5167,
+  "lng": -71.9785,
+  "country": "Peru"
+ },
+ {
+  "city": "Lima - Miraflores",
+  "lat": -12.1219,
+  "lng": -77.0297,
+  "country": "Peru"
+ },
+ {
+  "city": "Arequipa - Plaza de Armas",
+  "lat": -16.3989,
+  "lng": -71.5369,
+  "country": "Peru"
+ },
+ {
+  "city": "Carthagène - Vieille ville",
+  "lat": 10.4236,
+  "lng": -75.5513,
+  "country": "Colombia"
+ },
+ {
+  "city": "Bogotá - Plaza de Bolívar",
+  "lat": 4.5981,
+  "lng": -74.076,
+  "country": "Colombia"
+ },
+ {
+  "city": "Medellín - Plaza Botero",
+  "lat": 6.2518,
+  "lng": -75.5686,
+  "country": "Colombia"
+ },
+ {
+  "city": "Guatapé",
+  "lat": 6.2336,
+  "lng": -75.1594,
+  "country": "Colombia"
+ },
+ {
+  "city": "Quito - Centre historique",
+  "lat": -0.2202,
+  "lng": -78.5123,
+  "country": "Ecuador"
+ },
+ {
+  "city": "Cuenca - Cathédrale",
+  "lat": -2.8975,
+  "lng": -79.0045,
+  "country": "Ecuador"
+ },
+ {
+  "city": "La Paz - Plaza Murillo",
+  "lat": -16.4957,
+  "lng": -68.1336,
+  "country": "Bolivia"
+ },
+ {
+  "city": "Salar d'Uyuni",
+  "lat": -20.1338,
+  "lng": -67.4891,
+  "country": "Bolivia"
+ },
+ {
+  "city": "Sucre - Place du 25 mai",
+  "lat": -19.0333,
+  "lng": -65.2627,
+  "country": "Bolivia"
+ },
+ {
+  "city": "Montevideo - Plaza Independencia",
+  "lat": -34.9066,
+  "lng": -56.2012,
+  "country": "Uruguay"
+ },
+ {
+  "city": "Colonia del Sacramento",
+  "lat": -34.4714,
+  "lng": -57.8448,
+  "country": "Uruguay"
+ },
+ {
+  "city": "Punta del Este",
+  "lat": -34.96,
+  "lng": -54.95,
+  "country": "Uruguay"
+ },
+ {
+  "city": "Asunción - Palais des López",
+  "lat": -25.2822,
+  "lng": -57.6351,
+  "country": "Paraguay"
+ },
+ {
+  "city": "Volcan Arenal",
+  "lat": 10.463,
+  "lng": -84.703,
+  "country": "Costa Rica"
+ },
+ {
+  "city": "Monteverde",
+  "lat": 10.301,
+  "lng": -84.825,
+  "country": "Costa Rica"
+ },
+ {
+  "city": "San José - Teatro Nacional",
+  "lat": 9.9334,
+  "lng": -84.0786,
+  "country": "Costa Rica"
+ },
+ {
+  "city": "Canal de Panamá - Miraflores",
+  "lat": 8.9961,
+  "lng": -79.5897,
+  "country": "Panama"
+ },
+ {
+  "city": "Panama - Casco Viejo",
+  "lat": 8.9526,
+  "lng": -79.536,
+  "country": "Panama"
+ },
+ {
+  "city": "La Havane - Capitole",
+  "lat": 23.1352,
+  "lng": -82.3598,
+  "country": "Cuba"
+ },
+ {
+  "city": "Trinidad - Plaza Mayor",
+  "lat": 21.803,
+  "lng": -79.984,
+  "country": "Cuba"
+ },
+ {
+  "city": "Viñales",
+  "lat": 22.6186,
+  "lng": -83.7064,
+  "country": "Cuba"
+ },
+ {
+  "city": "Negril",
+  "lat": 18.2685,
+  "lng": -78.348,
+  "country": "Jamaica"
+ },
+ {
+  "city": "Punta Cana",
+  "lat": 18.582,
+  "lng": -68.4055,
+  "country": "Dominican Republic"
+ },
+ {
+  "city": "Santo Domingo - Zone coloniale",
+  "lat": 18.473,
+  "lng": -69.883,
+  "country": "Dominican Republic"
+ },
+ {
+  "city": "San Juan - El Morro",
+  "lat": 18.4709,
+  "lng": -66.1243,
+  "country": "Puerto Rico"
+ },
+ {
+  "city": "Nassau - Bay Street",
+  "lat": 25.078,
+  "lng": -77.341,
+  "country": "Bahamas"
+ },
+ {
+  "city": "Bridgetown",
+  "lat": 13.097,
+  "lng": -59.613,
+  "country": "Barbados"
+ },
+ {
+  "city": "Fort-de-France - Savane",
+  "lat": 14.603,
+  "lng": -61.074,
+  "country": "Martinique"
+ },
+ {
+  "city": "Pointe-à-Pitre",
+  "lat": 16.241,
+  "lng": -61.533,
+  "country": "Guadeloupe"
+ },
+ {
+  "city": "Saint-Gilles - Hermitage",
+  "lat": -21.07,
+  "lng": 55.225,
+  "country": "Reunion"
+ },
+ {
+  "city": "Le Maïdo",
+  "lat": -21.075,
+  "lng": 55.387,
+  "country": "Reunion"
+ },
+ {
+  "city": "Tokyo - Senso-ji",
+  "lat": 35.7148,
+  "lng": 139.7967,
+  "country": "Japan"
+ },
+ {
+  "city": "Nara - Todai-ji",
+  "lat": 34.689,
+  "lng": 135.8398,
+  "country": "Japan"
+ },
+ {
+  "city": "Hiroshima - Dôme de la bombe A",
+  "lat": 34.3955,
+  "lng": 132.4536,
+  "country": "Japan"
+ },
+ {
+  "city": "Himeji - Château",
+  "lat": 34.8394,
+  "lng": 134.6939,
+  "country": "Japan"
+ },
+ {
+  "city": "Sapporo - Odori",
+  "lat": 43.0606,
+  "lng": 141.3493,
+  "country": "Japan"
+ },
+ {
+  "city": "Okinawa - Château de Shuri",
+  "lat": 26.2172,
+  "lng": 127.7195,
+  "country": "Japan"
+ },
+ {
+  "city": "Kanazawa - Kenroku-en",
+  "lat": 36.5627,
+  "lng": 136.6627,
+  "country": "Japan"
+ },
+ {
+  "city": "Nikko - Toshogu",
+  "lat": 36.7583,
+  "lng": 139.5987,
+  "country": "Japan"
+ },
+ {
+  "city": "Takayama - Vieille ville",
+  "lat": 36.1408,
+  "lng": 137.2598,
+  "country": "Japan"
+ },
+ {
+  "city": "Yokohama - Minato Mirai",
+  "lat": 35.4549,
+  "lng": 139.632,
+  "country": "Japan"
+ },
+ {
+  "city": "Busan - Village de Gamcheon",
+  "lat": 35.0975,
+  "lng": 129.0107,
+  "country": "South Korea"
+ },
+ {
+  "city": "Jeju - Seongsan Ilchulbong",
+  "lat": 33.458,
+  "lng": 126.9425,
+  "country": "South Korea"
+ },
+ {
+  "city": "Gyeongju - Bulguksa",
+  "lat": 35.79,
+  "lng": 129.332,
+  "country": "South Korea"
+ },
+ {
+  "city": "Everland",
+  "lat": 37.2939,
+  "lng": 127.2025,
+  "country": "South Korea"
+ },
+ {
+  "city": "Jiufen",
+  "lat": 25.1099,
+  "lng": 121.8445,
+  "country": "Taiwan"
+ },
+ {
+  "city": "Kaohsiung - Étang du Lotus",
+  "lat": 22.6806,
+  "lng": 120.2975,
+  "country": "Taiwan"
+ },
+ {
+  "city": "Tainan - Fort Provintia",
+  "lat": 22.9972,
+  "lng": 120.2022,
+  "country": "Taiwan"
+ },
+ {
+  "city": "Hong Kong - Star Ferry",
+  "lat": 22.2937,
+  "lng": 114.1685,
+  "country": "Hong Kong"
+ },
+ {
+  "city": "Hong Kong - Grand Bouddha de Tian Tan",
+  "lat": 22.254,
+  "lng": 113.9049,
+  "country": "Hong Kong"
+ },
+ {
+  "city": "Macao - Venetian",
+  "lat": 22.1456,
+  "lng": 113.5614,
+  "country": "Macau"
+ },
+ {
+  "city": "Chiang Mai - Doi Suthep",
+  "lat": 18.8048,
+  "lng": 98.9217,
+  "country": "Thailand"
+ },
+ {
+  "city": "Ayutthaya",
+  "lat": 14.357,
+  "lng": 100.5569,
+  "country": "Thailand"
+ },
+ {
+  "city": "Krabi - Railay",
+  "lat": 8.0116,
+  "lng": 98.8375,
+  "country": "Thailand"
+ },
+ {
+  "city": "Chiang Rai - Temple Blanc",
+  "lat": 19.8241,
+  "lng": 99.7633,
+  "country": "Thailand"
+ },
+ {
+  "city": "Hanoï - Vieux quartier",
+  "lat": 21.034,
+  "lng": 105.852,
+  "country": "Vietnam"
+ },
+ {
+  "city": "Baie d'Hạ Long",
+  "lat": 20.9101,
+  "lng": 107.1839,
+  "country": "Vietnam"
+ },
+ {
+  "city": "Hué - Cité impériale",
+  "lat": 16.4698,
+  "lng": 107.5786,
+  "country": "Vietnam"
+ },
+ {
+  "city": "Sa Pa",
+  "lat": 22.3364,
+  "lng": 103.8438,
+  "country": "Vietnam"
+ },
+ {
+  "city": "Da Nang - Pont du Dragon",
+  "lat": 16.061,
+  "lng": 108.2272,
+  "country": "Vietnam"
+ },
+ {
+  "city": "Borobudur",
+  "lat": -7.6079,
+  "lng": 110.2038,
+  "country": "Indonesia"
+ },
+ {
+  "city": "Yogyakarta - Keraton",
+  "lat": -7.8053,
+  "lng": 110.3642,
+  "country": "Indonesia"
+ },
+ {
+  "city": "Mont Bromo",
+  "lat": -7.9425,
+  "lng": 112.953,
+  "country": "Indonesia"
+ },
+ {
+  "city": "Penang - Kek Lok Si",
+  "lat": 5.3985,
+  "lng": 100.2734,
+  "country": "Malaysia"
+ },
+ {
+  "city": "Malacca - Stadthuys",
+  "lat": 2.1944,
+  "lng": 102.2495,
+  "country": "Malaysia"
+ },
+ {
+  "city": "Langkawi - Pantai Cenang",
+  "lat": 6.29,
+  "lng": 99.728,
+  "country": "Malaysia"
+ },
+ {
+  "city": "Singapour - Gardens by the Bay",
+  "lat": 1.2816,
+  "lng": 103.8636,
+  "country": "Singapore"
+ },
+ {
+  "city": "Singapour - Merlion",
+  "lat": 1.2868,
+  "lng": 103.8545,
+  "country": "Singapore"
+ },
+ {
+  "city": "Singapour - Chinatown",
+  "lat": 1.2833,
+  "lng": 103.844,
+  "country": "Singapore"
+ },
+ {
+  "city": "Manille - Intramuros",
+  "lat": 14.5896,
+  "lng": 120.9747,
+  "country": "Philippines"
+ },
+ {
+  "city": "Cebu - Basilique du Santo Niño",
+  "lat": 10.2935,
+  "lng": 123.902,
+  "country": "Philippines"
+ },
+ {
+  "city": "Boracay - White Beach",
+  "lat": 11.9674,
+  "lng": 121.9248,
+  "country": "Philippines"
+ },
+ {
+  "city": "Agra - Fort",
+  "lat": 27.1795,
+  "lng": 78.0211,
+  "country": "India"
+ },
+ {
+  "city": "Mumbai - Gateway of India",
+  "lat": 18.922,
+  "lng": 72.8347,
+  "country": "India"
+ },
+ {
+  "city": "Varanasi - Ghats",
+  "lat": 25.3109,
+  "lng": 83.0107,
+  "country": "India"
+ },
+ {
+  "city": "Udaipur - City Palace",
+  "lat": 24.5764,
+  "lng": 73.6835,
+  "country": "India"
+ },
+ {
+  "city": "Alleppey - Backwaters",
+  "lat": 9.4981,
+  "lng": 76.3388,
+  "country": "India"
+ },
+ {
+  "city": "Amritsar - Temple d'Or",
+  "lat": 31.62,
+  "lng": 74.8765,
+  "country": "India"
+ },
+ {
+  "city": "Jodhpur - Mehrangarh",
+  "lat": 26.298,
+  "lng": 73.0185,
+  "country": "India"
+ },
+ {
+  "city": "Hampi",
+  "lat": 15.335,
+  "lng": 76.46,
+  "country": "India"
+ },
+ {
+  "city": "Sigiriya",
+  "lat": 7.957,
+  "lng": 80.7603,
+  "country": "Sri Lanka"
+ },
+ {
+  "city": "Kandy - Temple de la Dent",
+  "lat": 7.2936,
+  "lng": 80.6413,
+  "country": "Sri Lanka"
+ },
+ {
+  "city": "Galle Fort",
+  "lat": 6.0268,
+  "lng": 80.217,
+  "country": "Sri Lanka"
+ },
+ {
+  "city": "Ella - Pont aux neuf arches",
+  "lat": 6.8767,
+  "lng": 81.06,
+  "country": "Sri Lanka"
+ },
+ {
+  "city": "Katmandou - Durbar Square",
+  "lat": 27.7042,
+  "lng": 85.307,
+  "country": "Nepal"
+ },
+ {
+  "city": "Thimphou - Tashichho Dzong",
+  "lat": 27.4893,
+  "lng": 89.6389,
+  "country": "Bhutan"
+ },
+ {
+  "city": "Abu Dhabi - Grande Mosquée",
+  "lat": 24.4128,
+  "lng": 54.475,
+  "country": "UAE"
+ },
+ {
+  "city": "Dubaï - Palm Jumeirah",
+  "lat": 25.1124,
+  "lng": 55.139,
+  "country": "UAE"
+ },
+ {
+  "city": "Doha - Souq Waqif",
+  "lat": 25.2867,
+  "lng": 51.533,
+  "country": "Qatar"
+ },
+ {
+  "city": "Doha - Musée d'art islamique",
+  "lat": 25.2955,
+  "lng": 51.539,
+  "country": "Qatar"
+ },
+ {
+  "city": "Mascate - Grande Mosquée",
+  "lat": 23.5859,
+  "lng": 58.3829,
+  "country": "Oman"
+ },
+ {
+  "city": "Riyad - Kingdom Centre",
+  "lat": 24.7114,
+  "lng": 46.6744,
+  "country": "Saudi Arabia"
+ },
+ {
+  "city": "Djeddah - Corniche",
+  "lat": 21.5433,
+  "lng": 39.1728,
+  "country": "Saudi Arabia"
+ },
+ {
+  "city": "Koweït - Kuwait Towers",
+  "lat": 29.3697,
+  "lng": 48.0007,
+  "country": "Kuwait"
+ },
+ {
+  "city": "Manama - Fort de Bahreïn",
+  "lat": 26.2326,
+  "lng": 50.52,
+  "country": "Bahrain"
+ },
+ {
+  "city": "Tel Aviv - Jaffa",
+  "lat": 32.054,
+  "lng": 34.7516,
+  "country": "Israel"
+ },
+ {
+  "city": "Haïfa - Jardins bahaïs",
+  "lat": 32.8147,
+  "lng": 34.9876,
+  "country": "Israel"
+ },
+ {
+  "city": "Pétra - Trésor",
+  "lat": 30.3216,
+  "lng": 35.4513,
+  "country": "Jordan"
+ },
+ {
+  "city": "Amman - Citadelle",
+  "lat": 31.9546,
+  "lng": 35.9348,
+  "country": "Jordan"
+ },
+ {
+  "city": "Wadi Rum",
+  "lat": 29.576,
+  "lng": 35.42,
+  "country": "Jordan"
+ },
+ {
+  "city": "Pamukkale",
+  "lat": 37.9203,
+  "lng": 29.1207,
+  "country": "Turkey"
+ },
+ {
+  "city": "Éphèse",
+  "lat": 37.9394,
+  "lng": 27.3417,
+  "country": "Turkey"
+ },
+ {
+  "city": "Ankara - Anıtkabir",
+  "lat": 39.925,
+  "lng": 32.8369,
+  "country": "Turkey"
+ },
+ {
+  "city": "Izmir - Konak",
+  "lat": 38.4189,
+  "lng": 27.1287,
+  "country": "Turkey"
+ },
+ {
+  "city": "Antalya - Kaleiçi",
+  "lat": 36.8841,
+  "lng": 30.7056,
+  "country": "Turkey"
+ },
+ {
+  "city": "Bodrum - Château",
+  "lat": 37.0344,
+  "lng": 27.4305,
+  "country": "Turkey"
+ },
+ {
+  "city": "Almaty - Parc Panfilov",
+  "lat": 43.258,
+  "lng": 76.956,
+  "country": "Kazakhstan"
+ },
+ {
+  "city": "Samarcande - Registan",
+  "lat": 39.6547,
+  "lng": 66.9758,
+  "country": "Uzbekistan"
+ },
+ {
+  "city": "Boukhara - Kalon",
+  "lat": 39.7747,
+  "lng": 64.4151,
+  "country": "Uzbekistan"
+ },
+ {
+  "city": "Angkor Wat",
+  "lat": 13.4125,
+  "lng": 103.867,
+  "country": "Cambodia"
+ },
+ {
+  "city": "Phnom Penh - Palais royal",
+  "lat": 11.5636,
+  "lng": 104.9311,
+  "country": "Cambodia"
+ },
+ {
+  "city": "Alexandrie - Bibliotheca",
+  "lat": 31.2089,
+  "lng": 29.9092,
+  "country": "Egypt"
+ },
+ {
+  "city": "Fès - Bab Boujloud",
+  "lat": 34.0615,
+  "lng": -4.9768,
+  "country": "Morocco"
+ },
+ {
+  "city": "Chefchaouen",
+  "lat": 35.1688,
+  "lng": -5.2636,
+  "country": "Morocco"
+ },
+ {
+  "city": "Casablanca - Mosquée Hassan II",
+  "lat": 33.6086,
+  "lng": -7.6326,
+  "country": "Morocco"
+ },
+ {
+  "city": "Essaouira - Médina",
+  "lat": 31.5125,
+  "lng": -9.77,
+  "country": "Morocco"
+ },
+ {
+  "city": "Rabat - Tour Hassan",
+  "lat": 34.0245,
+  "lng": -6.8226,
+  "country": "Morocco"
+ },
+ {
+  "city": "Tanger - Médina",
+  "lat": 35.7845,
+  "lng": -5.813,
+  "country": "Morocco"
+ },
+ {
+  "city": "Tunis - Médina",
+  "lat": 36.7985,
+  "lng": 10.1706,
+  "country": "Tunisia"
+ },
+ {
+  "city": "Sidi Bou Saïd",
+  "lat": 36.87,
+  "lng": 10.3414,
+  "country": "Tunisia"
+ },
+ {
+  "city": "Carthage - Thermes d'Antonin",
+  "lat": 36.8528,
+  "lng": 10.3233,
+  "country": "Tunisia"
+ },
+ {
+  "city": "Djerba - Houmt Souk",
+  "lat": 33.875,
+  "lng": 10.8575,
+  "country": "Tunisia"
+ },
+ {
+  "city": "Le Cap - Table Mountain",
+  "lat": -33.9488,
+  "lng": 18.4033,
+  "country": "South Africa"
+ },
+ {
+  "city": "Cap de Bonne-Espérance",
+  "lat": -34.3568,
+  "lng": 18.474,
+  "country": "South Africa"
+ },
+ {
+  "city": "Soweto - Vilakazi Street",
+  "lat": -26.2386,
+  "lng": 27.907,
+  "country": "South Africa"
+ },
+ {
+  "city": "Durban - Golden Mile",
+  "lat": -29.85,
+  "lng": 31.042,
+  "country": "South Africa"
+ },
+ {
+  "city": "Stellenbosch",
+  "lat": -33.9321,
+  "lng": 18.8602,
+  "country": "South Africa"
+ },
+ {
+  "city": "Nairobi - KICC",
+  "lat": -1.2877,
+  "lng": 36.8219,
+  "country": "Kenya"
+ },
+ {
+  "city": "Mombasa - Fort Jesus",
+  "lat": -4.062,
+  "lng": 39.68,
+  "country": "Kenya"
+ },
+ {
+  "city": "Arusha - Tour de l'Horloge",
+  "lat": -3.37,
+  "lng": 36.682,
+  "country": "Tanzania"
+ },
+ {
+  "city": "Lagos - Tafawa Balewa Square",
+  "lat": 6.4474,
+  "lng": 3.4018,
+  "country": "Nigeria"
+ },
+ {
+  "city": "Accra - Black Star Square",
+  "lat": 5.547,
+  "lng": -0.196,
+  "country": "Ghana"
+ },
+ {
+  "city": "Cape Coast Castle",
+  "lat": 5.1054,
+  "lng": -1.2466,
+  "country": "Ghana"
+ },
+ {
+  "city": "Dakar - Monument de la Renaissance",
+  "lat": 14.7228,
+  "lng": -17.4943,
+  "country": "Senegal"
+ },
+ {
+  "city": "Île de Gorée",
+  "lat": 14.6676,
+  "lng": -17.3989,
+  "country": "Senegal"
+ },
+ {
+  "city": "Lac Rose",
+  "lat": 14.8386,
+  "lng": -17.2314,
+  "country": "Senegal"
+ },
+ {
+  "city": "Saint-Louis - Pont Faidherbe",
+  "lat": 16.0237,
+  "lng": -16.5062,
+  "country": "Senegal"
+ },
+ {
+  "city": "Kigali - Mémorial de Gisozi",
+  "lat": -1.9317,
+  "lng": 30.0594,
+  "country": "Rwanda"
+ },
+ {
+  "city": "Kampala - Mosquée Gaddafi",
+  "lat": 0.3033,
+  "lng": 32.5767,
+  "country": "Uganda"
+ },
+ {
+  "city": "Sossusvlei",
+  "lat": -24.733,
+  "lng": 15.294,
+  "country": "Namibia"
+ },
+ {
+  "city": "Windhoek - Christuskirche",
+  "lat": -22.5688,
+  "lng": 17.0912,
+  "country": "Namibia"
+ },
+ {
+  "city": "Swakopmund",
+  "lat": -22.6784,
+  "lng": 14.5266,
+  "country": "Namibia"
+ },
+ {
+  "city": "Chutes Victoria",
+  "lat": -17.9243,
+  "lng": 25.8572,
+  "country": "Zambia"
+ },
+ {
+  "city": "Allée des Baobabs",
+  "lat": -20.251,
+  "lng": 44.418,
+  "country": "Madagascar"
+ },
+ {
+  "city": "Antananarivo - Haute-Ville",
+  "lat": -18.91,
+  "lng": 47.53,
+  "country": "Madagascar"
+ },
+ {
+  "city": "Anse Source d'Argent",
+  "lat": -4.358,
+  "lng": 55.827,
+  "country": "Seychelles"
+ },
+ {
+  "city": "Victoria - Tour de l'Horloge",
+  "lat": -4.6203,
+  "lng": 55.452,
+  "country": "Seychelles"
+ },
+ {
+  "city": "Sydney - Harbour Bridge",
+  "lat": -33.8519,
+  "lng": 151.2108,
+  "country": "Australia"
+ },
+ {
+  "city": "Great Ocean Road - Douze Apôtres",
+  "lat": -38.6624,
+  "lng": 143.1049,
+  "country": "Australia"
+ },
+ {
+  "city": "Perth - Kings Park",
+  "lat": -31.9614,
+  "lng": 115.8326,
+  "country": "Australia"
+ },
+ {
+  "city": "Adelaide - Rundle Mall",
+  "lat": -34.923,
+  "lng": 138.604,
+  "country": "Australia"
+ },
+ {
+  "city": "Hobart - Salamanca Market",
+  "lat": -42.8873,
+  "lng": 147.3308,
+  "country": "Australia"
+ },
+ {
+  "city": "Gold Coast - Burleigh Heads Beach",
+  "lat": -28.1,
+  "lng": 153.45,
+  "country": "Australia"
+ },
+ {
+  "city": "Darwin - Mindil Beach",
+  "lat": -12.454,
+  "lng": 130.824,
+  "country": "Australia"
+ },
+ {
+  "city": "Canberra - Parlement",
+  "lat": -35.3082,
+  "lng": 149.1244,
+  "country": "Australia"
+ },
+ {
+  "city": "Rotorua - Te Puia",
+  "lat": -38.163,
+  "lng": 176.254,
+  "country": "New Zealand"
+ },
+ {
+  "city": "Milford Sound",
+  "lat": -44.671,
+  "lng": 167.925,
+  "country": "New Zealand"
+ },
+ {
+  "city": "Hobbiton",
+  "lat": -37.872,
+  "lng": 175.683,
+  "country": "New Zealand"
+ },
+ {
+  "city": "Lac Tekapo",
+  "lat": -44.004,
+  "lng": 170.477,
+  "country": "New Zealand"
+ },
+ {
+  "city": "Bora Bora - Vaitape",
+  "lat": -16.503,
+  "lng": -151.74,
+  "country": "French Polynesia"
+ }
+]

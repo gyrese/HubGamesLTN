@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { socket } from '../../socket';
 import { soundManager } from '../../utils/soundManager';
 import './GeoStyles.css';
+import './GeoPremium.css';
 
 const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
@@ -1222,248 +1223,184 @@ function GeoHostView() {
     if (gameState === 'LOBBY') {
         const joinUrl = window.location.origin;
         const qrUrl = `${joinUrl}/geo/play/${roomCode}`;
+        const regionLabels = {
+            world: 'Monde', europe: 'Europe', asia: 'Asie', africa: 'Afrique', americas: 'Amériques',
+            oceania: 'Océanie', france: 'France', usa: 'USA', reunion: 'La Réunion',
+            themeparks: "Parcs d'attractions", beaches: 'Plages célèbres', markets: 'Marchés célèbres',
+        };
 
         return (
-            <div 
-                className="pop-culture-lobby-bg font-body-md h-screen w-screen overflow-hidden flex selection:bg-primary-container selection:text-white relative"
-                style={{
-                    backgroundColor: '#0a0e27',
-                    backgroundImage: 'linear-gradient(rgba(10, 14, 39, 0.8), rgba(10, 14, 39, 0.8)), url("https://cdn.midjourney.com/bf9bd72c-442b-474a-a98e-2c19ea87ddd1/0_2.png")',
-                    backgroundSize: 'cover',
-                    backgroundPosition: 'center',
-                    backgroundRepeat: 'no-repeat'
-                }}
-            >
-                {/* Pop Dots pattern overlay */}
-                <div className="pop-dots"></div>
+            <div className="gp-root gp-lobby font-body-md select-none">
+                <header className="gp-lobby-header">
+                    <div className="gp-brand">
+                        <div className="gp-brand-mark"><img src="/logo-geotrackr.png" alt="" /></div>
+                        <h1 className="gp-display">Le salon</h1>
+                    </div>
+                    <div className="gp-header-actions">
+                        <span className="gp-status"><span className="gp-dot" aria-hidden="true"></span>Réseau stable</span>
+                        <button className="gp-btn gp-btn-ghost" onClick={() => setShowSettings(true)}>
+                            <span className="material-symbols-outlined" aria-hidden="true">tune</span>
+                            Paramètres
+                        </button>
+                        <button className="gp-btn gp-btn-ghost gp-danger" onClick={handleQuitGame}>
+                            <span className="material-symbols-outlined" aria-hidden="true">logout</span>
+                            Quitter
+                        </button>
+                    </div>
+                </header>
 
-                {/* Floating decorative pop art stickers */}
-                <div className="sticker bg-secondary text-white absolute top-28 left-12 -rotate-12 floating select-none" style={{ '--rot': '-12deg' }}>GEO-PRO</div>
-                <div className="sticker bg-primary-container text-on-primary-container absolute bottom-24 left-16 rotate-6 floating select-none" style={{ '--rot': '6deg', 'animationDelay': '1s' }}>READY?</div>
-                <div className="sticker bg-tertiary text-white absolute top-1/2 right-12 -rotate-6 floating select-none" style={{ '--rot': '-6deg', 'animationDelay': '2s' }}>EXPLORE!</div>
+                <div className="gp-lobby-grid">
+                    {/* Code de salle + QR */}
+                    <section className="gp-code-card">
+                        <div>
+                            <div className="gp-eyebrow">Code de la partie</div>
+                            <div className="gp-code" style={{ userSelect: 'all' }}>{roomCode}</div>
+                            <p className="gp-code-hint">Entrez ce code sur votre téléphone, ou scannez le QR code pour rejoindre.</p>
+                        </div>
+                        <div className="gp-qr">
+                            <img
+                                alt={`QR code pour rejoindre la partie ${roomCode}`}
+                                src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrUrl)}`}
+                            />
+                        </div>
+                    </section>
 
-                {/* Main Canvas */}
-                <main className="flex-grow h-full overflow-y-auto overflow-x-hidden relative flex flex-col z-10">
-                    <div className="max-w-[1280px] mx-auto w-full h-full p-8 flex flex-col gap-6 relative">
-                        {/* Header */}
-                        <header className="flex justify-between items-end flex-shrink-0">
-                            <div>
-                                <span className="inline-block bg-tertiary text-white text-[10px] font-bold font-headline-sm px-3 py-1 border-2 border-on-background uppercase tracking-widest -rotate-2 mb-2">
-                                    Initialisation
-                                </span>
-                                <h1 className="text-4xl md:text-5xl font-black font-headline-xl text-white uppercase italic tracking-tighter">LE SALON</h1>
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <button 
-                                    className="bg-white/10 hover:bg-white/20 text-white px-4 py-2 border-2 border-white/20 hover:border-white/30 rounded-full transition-all flex items-center gap-1.5 text-xs font-bold font-headline-sm uppercase tracking-wider backdrop-blur-md active:scale-95"
-                                    onClick={() => setShowSettings(true)}
-                                >
-                                    <span className="material-symbols-outlined text-[16px]">settings</span>
-                                    Paramètres
-                                </button>
-                                <button 
-                                    className="bg-red-500/10 hover:bg-red-500/25 text-red-300 px-4 py-2 border-2 border-red-500/25 hover:border-red-500/40 rounded-full transition-all flex items-center gap-1.5 text-xs font-bold font-headline-sm uppercase tracking-wider backdrop-blur-md active:scale-95"
-                                    onClick={handleQuitGame}
-                                >
-                                    <span className="material-symbols-outlined text-[16px]">logout</span>
-                                    Quitter
-                                </button>
-                                <div className="bg-white/10 px-4 py-2 rounded-full border-2 border-white/25 flex items-center gap-2 backdrop-blur-md">
-                                    <span className="w-2.5 h-2.5 rounded-full bg-green-400 animate-ping"></span>
-                                    <span className="font-headline-sm text-white/80 text-[10px] uppercase font-bold tracking-wider">Réseau Stable</span>
-                                </div>
-                            </div>
-                        </header>
-
-                        {/* Bento Grid Layout */}
-                        <div className="grid grid-cols-12 gap-6 flex-grow items-stretch">
-                            {/* Access Code & QR Card (Top Left) */}
-                            <div className="col-span-12 xl:col-span-8 glass-panel rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden group transition-colors">
-                                {/* Accent Strip */}
-                                <div className="absolute left-0 top-0 bottom-0 w-[6px] bg-[#ffd700]"></div>
-                                <div className="flex-col flex gap-4">
-                                    <h2 className="font-headline-sm text-white/60 uppercase tracking-widest text-[11px]">Code d'Expédition</h2>
-                                    <div className="flex items-center gap-4">
-                                        <span className="text-6xl md:text-7xl leading-none font-black font-headline-xl text-white tracking-[0.1em] select-all uppercase">
-                                            {roomCode}
-                                        </span>
-                                    </div>
-                                    <p className="font-body-md text-white/70 max-w-md text-sm">
-                                        Partagez ce code avec votre équipe ou demandez-leur de scanner le code QR pour rejoindre le jeu.
-                                    </p>
-                                </div>
-                                {/* QR Code Container */}
-                                <div className="w-44 h-44 bg-white border-[3px] border-on-background rounded-xl p-2 shadow-sm flex-shrink-0 relative overflow-hidden flex items-center justify-center neo-shadow-sm">
-                                    <img 
-                                        alt="Join QR Code" 
-                                        className="w-full h-full object-contain mix-blend-multiply" 
-                                        src={`https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(qrUrl)}`}
-                                    />
-                                    {/* Scanning line effect */}
-                                    <div className="absolute top-0 left-0 w-full h-[3px] bg-primary-container opacity-80 shadow-[0_0_10px_#ffd700] animate-[scan_2s_ease-in-out_infinite]"></div>
-                                </div>
-                            </div>
-
-                            {/* Game Configuration Panel (Right Column) */}
-                            <div className="col-span-12 xl:col-span-4 xl:row-span-2 glass-panel rounded-2xl p-6 flex flex-col justify-between shadow-sm">
-                                <div>
-                                    <div className="flex items-center gap-2 mb-6 border-b border-white/10 pb-3">
-                                        <span className="material-symbols-outlined text-[#ffd700]">tune</span>
-                                        <h3 className="text-lg font-headline-md font-bold text-white uppercase tracking-wide">Paramètres</h3>
-                                    </div>
-                                    <div className="flex flex-col gap-5">
-                                        {/* Region Setting */}
-                                        <div className="flex flex-col gap-2">
-                                            <label className="font-headline-sm text-white/60 uppercase text-[10px] tracking-wider">Secteur Géographique</label>
-                                            <div className="flex flex-wrap gap-2">
-                                                <span className="px-3.5 py-1.5 border-2 border-[#ffd700] bg-[#ffd700]/15 text-[#ffd700] font-headline-sm text-[11px] uppercase font-black tracking-wider">
-                                                    {settings.mapType.join(', ')}
-                                                </span>
-                                            </div>
-                                        </div>
-                                        {/* Rounds Setting */}
-                                        <div className="flex flex-col gap-2">
-                                            <label className="font-headline-sm text-white/60 uppercase flex justify-between text-[10px] tracking-wider">
-                                                <span>Nombre de Cycles</span>
-                                                <span className="font-black text-[#ffd700] text-xs">{settings.roundsCount}</span>
-                                            </label>
-                                            <input 
-                                                className="w-full h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-[#ffd700]" 
-                                                max="20" min="1" 
-                                                type="range" 
-                                                value={settings.roundsCount}
-                                                onChange={(e) => updateSettings({ ...settings, roundsCount: parseInt(e.target.value) })}
-                                            />
-                                        </div>
-                                        {/* Time Setting */}
-                                        <div className="flex flex-col gap-2">
-                                            <label className="font-headline-sm text-white/60 uppercase flex justify-between text-[10px] tracking-wider">
-                                                <span>Fenêtre Temporelle</span>
-                                                <span className="font-black text-[#ffd700] text-xs">{settings.timePerRound}s</span>
-                                            </label>
-                                            <div className="flex border-2 border-white/20 rounded-md overflow-hidden bg-white/5">
-                                                <button 
-                                                    className="w-10 h-10 flex items-center justify-center text-white/70 hover:bg-white/10 transition-colors"
-                                                    onClick={() => updateSettings({ ...settings, timePerRound: Math.max(10, settings.timePerRound - 10) })}
-                                                >
-                                                    <span className="material-symbols-outlined">remove</span>
-                                                </button>
-                                                <div className="flex-1 flex items-center justify-center font-headline-sm text-white border-x-2 border-white/20 bg-white/5 font-black text-sm">{settings.timePerRound}</div>
-                                                <button 
-                                                    className="w-10 h-10 flex items-center justify-center text-white/70 hover:bg-white/10 transition-colors"
-                                                    onClick={() => updateSettings({ ...settings, timePerRound: Math.min(300, settings.timePerRound + 10) })}
-                                                >
-                                                    <span className="material-symbols-outlined">add</span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                {/* Start Action Button */}
-                                <div className="mt-6 p-1 marching-ants rounded-lg">
-                                    <button 
-                                        className="w-full bg-[#ffd700] text-[#161a33] py-4 rounded-lg font-headline-lg text-[22px] font-black uppercase italic tracking-tighter hover:translate-x-[-2px] hover:translate-y-[-2px] hover:shadow-[6px_6px_0px_0px_rgba(22,26,51,1)] shadow-[4px_4px_0px_0px_rgba(22,26,51,1)] transition-all active:translate-x-[2px] active:translate-y-[2px] active:shadow-none disabled:opacity-30 disabled:cursor-not-allowed disabled:transform-none disabled:shadow-none flex items-center justify-center gap-3 border-[3px] border-[#161a33]"
-                                        onClick={startGame} 
-                                        disabled={players.length === 0 || isStarting}
+                    {/* Joueurs */}
+                    <section className="gp-card gp-players">
+                        <div className="gp-section-head">
+                            <h2 className="gp-display">Joueurs</h2>
+                            <span className="gp-count gp-num">{players.length} connecté{players.length > 1 ? 's' : ''}</span>
+                        </div>
+                        <div className="gp-player-grid">
+                            {players.map((player, i) => (
+                                <div key={player.id} className="gp-player" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
+                                    <button
+                                        className="gp-kick"
+                                        onClick={(e) => { e.stopPropagation(); kickPlayer(player.id); }}
+                                        title="Exclure ce joueur"
+                                        aria-label={`Exclure ${player.name}`}
                                     >
-                                        <span>{isStarting ? 'INITIALISATION...' : 'LANCER LA PARTIE'}</span>
-                                        <span className="material-symbols-outlined text-[24px]">play_arrow</span>
+                                        <span className="material-symbols-outlined" style={{ fontSize: 18 }}>close</span>
                                     </button>
+                                    <div className="gp-avatar">
+                                        {player.avatar
+                                            ? <img src={player.avatar} alt="" />
+                                            : <span className="material-symbols-outlined" style={{ fontSize: 30 }}>person</span>}
+                                    </div>
+                                    <span className="gp-player-name">{player.name}</span>
+                                    <span className="gp-ready">
+                                        <span className="material-symbols-outlined" style={{ fontSize: 16 }}>check_circle</span>
+                                        Prêt
+                                    </span>
                                 </div>
-                            </div>
+                            ))}
+                            {Array.from({ length: Math.max(0, 4 - players.length) }).map((_, idx) => (
+                                <div key={`empty-${idx}`} className="gp-empty">
+                                    <div className="gp-avatar">
+                                        <span className="material-symbols-outlined" style={{ fontSize: 26 }}>person_add</span>
+                                    </div>
+                                    En attente
+                                </div>
+                            ))}
+                        </div>
+                    </section>
 
-                            {/* Connected Players Grid (Bottom Left) */}
-                            <div className="col-span-12 xl:col-span-8 glass-panel rounded-2xl p-6 flex flex-col gap-4 shadow-sm">
-                                <div className="flex justify-between items-center border-b border-white/10 pb-3 flex-shrink-0">
-                                    <h3 className="text-lg font-headline-md font-bold text-white uppercase tracking-wide">Agents Connectés</h3>
-                                    <div className="bg-[#ffd700]/15 text-[#ffd700] px-3.5 py-1 border-2 border-[#ffd700]/25 font-headline-sm text-xs font-bold tracking-wider uppercase">
-                                        {players.length} CONNECTÉ{players.length > 1 ? 'S' : ''}
+                    {/* Réglages + lancement */}
+                    <aside className="gp-card gp-settings">
+                        <div>
+                            <div className="gp-section-head">
+                                <h2 className="gp-display">Réglages</h2>
+                            </div>
+                            <div className="gp-field-list">
+                                <div className="gp-field">
+                                    <span className="gp-field-label">Zone de jeu</span>
+                                    <div className="gp-chips">
+                                        {settings.mapType.map((t) => (
+                                            <span key={t} className="gp-chip is-active" style={{ cursor: 'default' }}>{regionLabels[t] || t}</span>
+                                        ))}
+                                        <button className="gp-btn gp-btn-ghost" style={{ minHeight: 40 }} onClick={() => setShowSettings(true)}>
+                                            Modifier
+                                        </button>
                                     </div>
                                 </div>
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 overflow-y-auto pr-1 max-h-[360px] custom-scrollbar flex-grow content-start">
-                                    {players.map((player) => (
-                                        <div key={player.id} className="bg-white border-2 border-on-background p-4 flex flex-col items-center gap-2 hover:translate-y-[-4px] transition-transform duration-200 group relative overflow-hidden neo-shadow-sm">
-                                            {/* Kick Player button */}
-                                            <button
-                                                className="absolute top-1.5 right-1.5 bg-red-500 hover:bg-red-600 border-2 border-on-background text-white w-6 h-6 rounded-full flex items-center justify-center shadow-md opacity-100 transition-all duration-200 z-20 cursor-pointer active:scale-95"
-                                                onClick={(e) => { e.stopPropagation(); kickPlayer(player.id); }}
-                                                title="Exclure ce joueur"
-                                                aria-label={`Exclure ${player.name}`}
-                                            >
-                                                <span className="material-symbols-outlined text-[14px] font-bold">close</span>
-                                            </button>
-                                            
-                                            <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-on-background bg-surface-variant flex-shrink-0">
-                                                {player.avatar ? (
-                                                    <img src={player.avatar} alt={player.name} className="w-full h-full object-cover" />
-                                                ) : (
-                                                    <div className="w-full h-full bg-surface-variant flex items-center justify-center text-primary/70">
-                                                        <span className="material-symbols-outlined text-2xl">person</span>
-                                                    </div>
-                                                )}
-                                            </div>
-                                            <span className="font-headline-sm text-[13px] text-on-background truncate w-full text-center font-bold">{player.name}</span>
-                                            <span className="bg-primary-container text-on-primary-container font-headline-sm px-2.5 py-0.5 border-2 border-on-background text-[10px] uppercase shadow-[2px_2px_0px_0px_#161a33]">PRÊT</span>
-                                        </div>
-                                    ))}
-                                    
-                                    {/* Empty Slots */}
-                                    {Array.from({ length: Math.max(0, 4 - players.length) }).map((_, idx) => (
-                                        <div key={`empty-${idx}`} className="border-2 border-dashed border-white/20 bg-white/5 rounded-xl p-4 flex flex-col items-center justify-center gap-2 opacity-40">
-                                            <div className="w-16 h-16 rounded-full border border-dashed border-white/25 flex items-center justify-center text-white/30">
-                                                <span className="material-symbols-outlined">person_add</span>
-                                            </div>
-                                            <span className="font-headline-sm text-white/50 text-[10px] uppercase font-bold tracking-wider">En attente</span>
-                                        </div>
-                                    ))}
+
+                                <div className="gp-field">
+                                    <span className="gp-field-label" id="gp-rounds-label">Nombre de manches</span>
+                                    <div className="gp-step" role="group" aria-labelledby="gp-rounds-label">
+                                        <button aria-label="Une manche de moins" onClick={() => updateSettings({ ...settings, roundsCount: Math.max(1, settings.roundsCount - 1) })}>
+                                            <span className="material-symbols-outlined">remove</span>
+                                        </button>
+                                        <output>{settings.roundsCount}</output>
+                                        <button aria-label="Une manche de plus" onClick={() => updateSettings({ ...settings, roundsCount: Math.min(20, settings.roundsCount + 1) })}>
+                                            <span className="material-symbols-outlined">add</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="gp-field">
+                                    <span className="gp-field-label" id="gp-time-label">Temps par manche</span>
+                                    <div className="gp-step" role="group" aria-labelledby="gp-time-label">
+                                        <button aria-label="10 secondes de moins" onClick={() => updateSettings({ ...settings, timePerRound: Math.max(10, settings.timePerRound - 10) })}>
+                                            <span className="material-symbols-outlined">remove</span>
+                                        </button>
+                                        <output>{settings.timePerRound}<small>s</small></output>
+                                        <button aria-label="10 secondes de plus" onClick={() => updateSettings({ ...settings, timePerRound: Math.min(300, settings.timePerRound + 10) })}>
+                                            <span className="material-symbols-outlined">add</span>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </main>
 
-                {/* SETTINGS MODAL */}
+                        <div className="gp-field" style={{ gap: '0.875rem' }}>
+                            <button
+                                className="gp-btn gp-btn-primary gp-btn-lg"
+                                onClick={startGame}
+                                disabled={players.length === 0 || isStarting}
+                            >
+                                {isStarting ? 'Initialisation…' : 'Lancer la partie'}
+                                <span className="material-symbols-outlined gp-btn-accent" aria-hidden="true">play_arrow</span>
+                            </button>
+                            <div className="gp-summary">
+                                {players.length === 0 ? 'En attente d\u2019au moins un joueur' : `${players.length} joueur${players.length > 1 ? 's' : ''} prêt${players.length > 1 ? 's' : ''}`}
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+
+                {/* MODALE RÉGLAGES */}
                 {showSettings && (
-                    <div className="geo-settings-backdrop" style={{ zIndex: 1000 }} onClick={(e) => { if (e.target === e.currentTarget) setShowSettings(false); }}>
-                        <div className="glass-panel text-on-surface rounded-xl p-8 max-w-lg w-full border border-primary/30 shadow-[0_0_30px_rgba(0,0,0,0.1)] relative" onClick={(e) => e.stopPropagation()}>
-                            <h3 className="font-headline-md text-xl text-primary text-center mb-6 uppercase tracking-widest border-b border-primary/20 pb-4 flex items-center justify-center gap-2 font-bold">
-                                <span className="material-symbols-outlined text-primary">tune</span> CONFIGURATION DE LA SALLE
-                            </h3>
+                    <div className="gp-modal-backdrop" onClick={(e) => { if (e.target === e.currentTarget) setShowSettings(false); }}>
+                        <div className="gp-modal" role="dialog" aria-modal="true" aria-label="Configuration de la salle" onClick={(e) => e.stopPropagation()}>
+                            <h3 className="gp-display">Configuration</h3>
 
-                            <div className="settings-section mb-6">
-                                <label className="font-label-caps text-xs text-primary/70 block mb-2" htmlFor="setting-rounds">Nombre de manches</label>
-                                <div className="flex items-center gap-4">
+                            <div className="gp-modal-section gp-field">
+                                <label className="gp-field-label" htmlFor="setting-rounds">Nombre de manches</label>
+                                <div className="gp-range-row">
                                     <input
-                                        id="setting-rounds"
-                                        type="range"
-                                        className="w-full accent-primary-container"
-                                        min="1" max="20"
+                                        id="setting-rounds" type="range" min="1" max="20"
                                         value={settings.roundsCount}
                                         onChange={(e) => updateSettings({ ...settings, roundsCount: parseInt(e.target.value) })}
                                     />
-                                    <span className="font-code-data text-lg text-primary min-w-[30px] text-right font-bold">{settings.roundsCount}</span>
+                                    <span className="gp-range-value">{settings.roundsCount}</span>
                                 </div>
                             </div>
 
-                            <div className="settings-section mb-6">
-                                <label className="font-label-caps text-xs text-primary/70 block mb-2" htmlFor="setting-time">Temps par manche (secondes)</label>
-                                <div className="flex items-center gap-4">
+                            <div className="gp-modal-section gp-field">
+                                <label className="gp-field-label" htmlFor="setting-time">Temps par manche</label>
+                                <div className="gp-range-row">
                                     <input
-                                        id="setting-time"
-                                        type="range"
-                                        className="w-full accent-primary-container"
-                                        min="10" max="300" step="10"
+                                        id="setting-time" type="range" min="10" max="300" step="10"
                                         value={settings.timePerRound}
                                         onChange={(e) => updateSettings({ ...settings, timePerRound: parseInt(e.target.value) })}
                                     />
-                                    <span className="font-code-data text-lg text-primary min-w-[45px] text-right font-bold">{settings.timePerRound}s</span>
+                                    <span className="gp-range-value">{settings.timePerRound}s</span>
                                 </div>
                             </div>
 
-                            <div className="settings-section mb-6">
-                                <div className="font-label-caps text-xs text-primary/70 block mb-3">Régions de jeu</div>
-                                <div className="grid grid-cols-3 gap-2 max-h-[160px] overflow-y-auto custom-scrollbar pr-1">
+                            <div className="gp-modal-section gp-field">
+                                <span className="gp-field-label">Régions de jeu</span>
+                                <div className="gp-region-grid">
                                     {[
                                         { id: 'world', name: 'Monde', icon: '🌍' },
                                         { id: 'europe', name: 'Europe', icon: '🇪🇺' },
@@ -1474,19 +1411,16 @@ function GeoHostView() {
                                         { id: 'france', name: 'France', icon: '🇫🇷' },
                                         { id: 'usa', name: 'USA', icon: '🇺🇸' },
                                         { id: 'reunion', name: 'La Réunion', icon: '🏝️' },
-                                        { id: 'themeparks', name: 'Parcs d\'Attractions', icon: '🎢' },
-                                        { id: 'beaches', name: 'Plages Célèbres', icon: '🏖️' },
-                                        { id: 'markets', name: 'Marchés Célèbres', icon: '🛍️' },
+                                        { id: 'themeparks', name: "Parcs d'attractions", icon: '🎢' },
+                                        { id: 'beaches', name: 'Plages célèbres', icon: '🏖️' },
+                                        { id: 'markets', name: 'Marchés célèbres', icon: '🛍️' },
                                     ].map(region => {
                                         const isSelected = settings.mapType.includes(region.id);
                                         return (
                                             <button
                                                 key={region.id}
-                                                className={`p-2 rounded border flex flex-col items-center justify-center text-center transition-all duration-200 active:scale-95 ${
-                                                    isSelected 
-                                                        ? 'border-primary bg-primary/20 text-primary shadow-[0_0_10px_rgba(255,107,53,0.25)] font-bold' 
-                                                        : 'border-white/10 bg-white/5 text-on-surface-variant hover:border-white/30'
-                                                }`}
+                                                className="gp-region"
+                                                aria-pressed={isSelected}
                                                 onClick={() => {
                                                     let newTypes;
                                                     if (region.id === 'world') {
@@ -1503,35 +1437,29 @@ function GeoHostView() {
                                                     updateSettings({ ...settings, mapType: newTypes });
                                                 }}
                                             >
-                                                <span className="text-xl mb-1">{region.icon}</span>
-                                                <span className="font-body-sm text-[10px] uppercase font-bold text-truncate w-full">{region.name}</span>
+                                                <span aria-hidden="true">{region.icon}</span>
+                                                <span>{region.name}</span>
                                             </button>
                                         );
                                     })}
                                 </div>
                             </div>
 
-                            <div className="border-t border-primary/20 pt-4 flex flex-col items-center">
-                                <div className="font-label-caps text-xs text-primary/70 mb-2 flex items-center gap-1">
-                                    <span className="material-symbols-outlined text-sm">phone_android</span> Télécommande Admin
-                                </div>
-                                <div className="relative group p-1.5 bg-white rounded-lg border border-primary/20">
+                            <div className="gp-remote">
+                                <div className="gp-qr">
                                     <img
                                         src={`https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodeURIComponent(joinUrl + '/geo/remote/' + roomCode + (remoteToken ? '?rt=' + remoteToken : ''))}`}
-                                        alt="QR Code Télécommande"
-                                        className="w-[100px] h-[100px] object-contain rounded"
+                                        alt="QR code de la télécommande"
                                     />
                                 </div>
-                                <p className="text-on-surface-variant/60 font-body-sm text-[10px] mt-2">Contrôlez le jeu depuis votre téléphone</p>
+                                <div>
+                                    <div className="gp-field-label">Télécommande</div>
+                                    <p className="gp-eyebrow" style={{ margin: '0.25rem 0 0' }}>Scannez pour piloter la partie depuis votre téléphone.</p>
+                                </div>
                             </div>
 
-                            <div className="text-center mt-6">
-                                <button 
-                                    className="bg-primary-container text-white font-bold font-headline-md px-8 py-2.5 rounded-full hover:bg-primary transition-all duration-200 active:scale-95 shadow-[0_4px_10px_rgba(255,107,53,0.3)]"
-                                    onClick={() => setShowSettings(false)}
-                                >
-                                    VALIDER
-                                </button>
+                            <div style={{ marginTop: '1.75rem' }}>
+                                <button className="gp-btn gp-btn-primary gp-btn-lg" onClick={() => setShowSettings(false)}>Valider</button>
                             </div>
                         </div>
                     </div>

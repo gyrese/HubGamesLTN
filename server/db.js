@@ -235,6 +235,30 @@ async function seedFromJSON() {
             console.log(`[DATABASE] Migration : ${locations.length} lieux GeoTrackr importés.`);
         }
 
+        // 4b. Lieux GeoTrackr supplémentaires (geoLocationsExtra.json, hors volume Docker).
+        // Synchronisé quand le fichier change (hash) : INSERT OR IGNORE, donc les lieux existants
+        // ou modifiés via l'admin ne sont jamais écrasés.
+        const geoExtraFile = path.join(__dirname, 'geoLocationsExtra.json');
+        if (fs.existsSync(geoExtraFile)) {
+            const rawExtra = fs.readFileSync(geoExtraFile, 'utf8');
+            const extraHash = crypto.createHash('sha1').update(rawExtra).digest('hex');
+            await db.run(`CREATE TABLE IF NOT EXISTS app_meta (key TEXT PRIMARY KEY, value TEXT)`);
+            const extraMeta = await db.get(`SELECT value FROM app_meta WHERE key = 'geo_extra_seed_hash'`);
+            if (!extraMeta || extraMeta.value !== extraHash) {
+                const extras = JSON.parse(rawExtra);
+                let added = 0;
+                for (const loc of extras) {
+                    const res = await db.run(
+                        'INSERT OR IGNORE INTO geo_locations (city, lat, lng, country) VALUES (?, ?, ?, ?)',
+                        [loc.city, loc.lat, loc.lng, loc.country]
+                    );
+                    added += res.changes || 0;
+                }
+                await db.run(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('geo_extra_seed_hash', ?)`, [extraHash]);
+                console.log(`[DATABASE] Migration : ${added} lieux GeoTrackr supplémentaires importés (${extras.length} dans le fichier).`);
+            }
+        }
+
         // 5. Seeding Color Characters
         // Note : hors de server/data/ (volume Docker) pour être présent dans l'image et seeder même sur un volume existant.
         // Reseed piloté par un hash du JSON : dès que colorCharacters.json change (roster, couleurs, chemins),
