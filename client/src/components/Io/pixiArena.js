@@ -81,6 +81,7 @@ export class IoArena {
         this.world = new Container();
         this.gridLayer = new Container();
         this.territoryLayer = new Container();
+        this.relayLayer = new Graphics();
         this.trailLayer = new Container();
         this.playerLayer = new Container();
         this.fxLayer = new Container();
@@ -100,7 +101,7 @@ export class IoArena {
 
         this.world.addChild(
             this.gridLayer, this.glowLayer, this.territoryLayer,
-            this.trailLayer, this.playerLayer, this.fxLayer,
+            this.relayLayer, this.trailLayer, this.playerLayer, this.fxLayer,
         );
         this.app.stage.addChild(this.world);
         this.ready = true;
@@ -141,6 +142,24 @@ export class IoArena {
         this.originX = originX;
         this.originY = originY;
         this.drawGrid();
+    }
+
+    updateRelays(relays, colorOf) {
+        const colors = relays.map((relay) => colorOf(relay.owner) || '#f5df92');
+        const key = `${this.originX},${this.originY},${this.cell}|${relays.map((r, i) => `${r.x},${r.y},${colors[i]}`).join('|')}`;
+        if (this.relayKey === key) return;
+        this.relayKey = key;
+        const g = this.relayLayer;
+        g.clear();
+        relays.forEach((relay, index) => {
+            const x = (relay.x - this.originX + 0.5) * this.cell;
+            const y = (relay.y - this.originY + 0.5) * this.cell;
+            const radius = this.cell * 2;
+            const color = hexToNum(colors[index]);
+            g.circle(x, y, radius).fill({ color: 0x11172a, alpha: 0.36 });
+            g.circle(x, y, radius).stroke({ color, width: 4, alpha: 0.9 });
+            g.poly([x, y - 12, x + 12, y, x, y + 12, x - 12, y]).fill(0xfff5cb);
+        });
     }
 
     /**

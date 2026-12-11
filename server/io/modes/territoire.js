@@ -35,6 +35,12 @@ const SIZES = {
     immense:{ cols: 320, rows: 180, label: 'Immense',    spawnSpacing: 42 },
 };
 const DEFAULT_SIZE = 'moyen';
+const RELAY_LAYOUTS = {
+    petit: [[0.5, 0.5]],
+    moyen: [[0.26, 0.5], [0.5, 0.5], [0.74, 0.5]],
+    grand: [[0.28, 0.3], [0.72, 0.3], [0.5, 0.5], [0.28, 0.7], [0.72, 0.7]],
+};
+const RELAY_BUDGET = 60;
 
 const CELL = 20;                    // taille logique d'une case (le client met à l'échelle)
 
@@ -106,7 +112,7 @@ function cellOf(cols, rows, x, y) {
 
 /** Résout la taille demandée, en retombant sur le défaut si elle est inconnue. */
 function resolveSize(sizeId) {
-    return SIZES[sizeId] || SIZES[DEFAULT_SIZE];
+    return Object.hasOwn(SIZES, sizeId) ? SIZES[sizeId] : SIZES[DEFAULT_SIZE];
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -118,6 +124,13 @@ function init(ctx) {
     const size = resolveSize(ctx.settings?.sizeId);
     ctx.state.cols = size.cols;
     ctx.state.rows = size.rows;
+    const layout = size === SIZES.petit ? RELAY_LAYOUTS.petit
+        : size === SIZES.moyen ? RELAY_LAYOUTS.moyen : RELAY_LAYOUTS.grand;
+    ctx.state.relays = layout.map(([x, y]) => ({
+        x: Math.floor(x * size.cols),
+        y: Math.floor(y * size.rows),
+        points: RELAY_BUDGET / layout.length,
+    }));
     ctx.state.spawnSpacing = size.spawnSpacing;
     ctx.world.width = size.cols * CELL;
     ctx.world.height = size.rows * CELL;
@@ -164,7 +177,7 @@ function setCell(ctx, key, owner) {
  * On exige donc une marge, qu'on relâche par paliers plutôt que d'échouer.
  */
 function findSpawn(ctx) {
-    const { grid, bodies, cols, rows, spawnSpacing } = ctx.state;
+    const { grid, bodies, cols, rows, spawnSpacing, relays } = ctx.state;
     const centerX = Math.floor(cols / 2);
     const centerY = Math.floor(rows / 2);
 
@@ -195,13 +208,14 @@ function findSpawn(ctx) {
         for (let attempt = 0; attempt < 260; attempt += 1) {
             const cx = SPAWN_HALF + 1 + Math.floor(Math.random() * (cols - 2 * SPAWN_HALF - 2));
             const cy = SPAWN_HALF + 1 + Math.floor(Math.random() * (rows - 2 * SPAWN_HALF - 2));
+            if (relays.some((r) => Math.max(Math.abs(r.x - cx), Math.abs(r.y - cy)) <= SPAWN_HALF + 1)) continue;
             if (!squareIsFree(cx, cy)) continue;
             if (!farEnough(cx, cy, minDist)) continue;
             return { cx, cy };
         }
     }
     // Grille saturée : on pose au centre, quitte à écraser (cas très improbable).
-    return { cx: centerX, cy: centerY };
+    return { cx: centerX, cy: centerY + SPAWN_HALF + 2 };
 }
 
 /**
@@ -278,6 +292,13 @@ function paintSquare(ctx, cx, cy, owner) {
 
 function countCells(ctx, owner) {
     return ctx.state.owned.get(owner) || 0;
+}
+
+function relayBonus(ctx, owner) {
+    const { relays, grid, cols } = ctx.state;
+    return relays.reduce((points, relay) => (
+        grid[idx(cols, relay.x, relay.y)] === owner ? points + relay.points : points
+    ), 0);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -574,7 +595,7 @@ function snapshot(ctx) {
             x: Math.round(body.x),
             y: Math.round(body.y),
             a: Math.round(body.angle * 100) / 100,
-            s: body.score,
+            s: countCells(ctx, body.owner) + relayBonus(ctx, body.owner),
             d: body.alive ? 0 : 1,
             p: now < (body.shieldUntil || 0) ? 1 : 0,   // protégé (halo à l'écran)
             v: body.trailVersion,                        // version de la traînée
@@ -606,6 +627,10 @@ function snapshot(ctx) {
         cols,
         rows,
         cell: CELL,
+        relays: ctx.state.relays.map((relay) => ({
+            ...relay,
+            owner: grid[idx(cols, relay.x, relay.y)],
+        })),
         players,
         grid: full,        // carte complète, seulement quand c'est nécessaire
         patch,             // sinon, les seules cases qui ont changé
@@ -726,8 +751,8 @@ function viewFor(ctx, playerId, frame) {
     // Deux fois par seconde suffit largement à l'œil, et le client conserve la
     // dernière valeur reçue entre deux envois.
     const slowTick = Math.floor(Date.now() / 500);
-    const sendSlow = slowTick !== ctx.state.lastSlowTick;
-    if (sendSlow) ctx.state.lastSlowTick = slowTick;
+    const sendSlow = slowTick !== body.lastSlowTick;
+    if (sendSlow) body.lastSlowTick = slowTick;
 
     const top = sendSlow
         ? frame.players.slice(0, 3).map((p) => ({ n: p.n, c: p.c, f: p.f, s: p.s }))
@@ -749,7 +774,8 @@ function viewFor(ctx, playerId, frame) {
         cells,                       // encodé par plages
         players: visible,
         me: body.owner,
-        score: body.score,
+        score: countCells(ctx, body.owner) + relayBonus(ctx, body.owner),
+        relays: frame.relays,
         alive: body.alive ? 1 : 0,
         total: cols * rows,
         remaining: frame.remaining,
@@ -790,13 +816,17 @@ function results(ctx) {
     const out = [];
     for (const [playerId, body] of ctx.state.bodies) {
         const player = ctx.players.get(playerId);
+        const territory = countCells(ctx, body.owner);
+        const bonus = relayBonus(ctx, body.owner);
         out.push({
             playerId,
             name: player?.name || '?',
             color: body.color,
             shape: body.shape,
-            score: body.score,
-            percent: Math.round((body.score / total) * 1000) / 10,
+            score: territory + bonus,
+            territory,
+            bonus,
+            percent: Math.round((territory / total) * 1000) / 10,
         });
     }
     return out.sort((a, b) => b.score - a.score);
@@ -804,10 +834,10 @@ function results(ctx) {
 
 module.exports = {
     id: 'territoire',
-    name: 'Territoire',
-    rule: 'Sors de ta zone, fais une boucle, reviens : tout l\'intérieur est à toi.',
-    description: 'Chaque joueur laisse une traînée. Referme ta boucle pour conquérir le terrain, '
-        + 'et coupe la traînée des autres pour les renvoyer au point de départ.',
+    name: 'Fréquences pirates',
+    rule: 'Sors de ta zone et reviens pour conquérir. Englobe un relais ◆ pour gagner son bonus tant que tu le gardes.',
+    description: 'Conquiers des cases en refermant tes boucles et reprends les relais adverses. '
+        + 'Une traînée coupée renvoie son pilote au départ.',
     art: { icon: 'flag', color: '#22d3ee' },
     durationMs: 180_000,
     tickHz: 20,

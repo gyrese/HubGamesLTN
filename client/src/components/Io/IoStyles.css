@@ -496,6 +496,42 @@ body.io-theme {
     overflow: hidden;
 }
 
+.ioa-frequency-home {
+    background: radial-gradient(ellipse at 50% 5%, #18344a 0%, #090e19 55%);
+}
+
+.ioa-frequency-hero {
+    padding: clamp(1.5rem, 5vw, 3rem);
+    border: 1px solid #466474;
+    border-radius: 1.2rem;
+    background: linear-gradient(100deg, #090e19 20%, #090e1970),
+        repeating-radial-gradient(circle at 85% 65%, #1a3549 0 1px, #0c1725 2px 18px);
+}
+
+.ioa-frequency-hero > p:last-child {
+    max-width: 36ch;
+    margin: 0.9rem 0 0;
+    color: #c4d5df;
+}
+
+.ioa-relay-legend {
+    display: block;
+    color: #f5df92;
+    margin-bottom: 0.4rem;
+}
+
+.ioa-relay-blip {
+    position: absolute;
+    z-index: 1;
+    width: 7px;
+    height: 7px;
+    transform: translate(-50%, -50%) rotate(45deg);
+    border: 1px solid #f5df92;
+    background: #211a13;
+}
+
+.ioa-relay-blip.is-owned { background: #f5df92; }
+
 .ioa-play-blip {
     position: absolute;
     width: 5px;

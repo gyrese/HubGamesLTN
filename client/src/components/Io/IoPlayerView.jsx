@@ -139,6 +139,12 @@ function IoPlayerView() {
             setHud((prev) => ({
                 top: view.top ?? prev.top,
                 radar: view.radar ?? prev.radar,
+                relays: view.relays?.map((relay) => ({
+                    ...relay,
+                    left: ((relay.x + 0.5) / view.cols) * 100,
+                    top: ((relay.y + 0.5) / view.rows) * 100,
+                    mine: relay.owner === view.me,
+                })),
                 seconds: view.remaining != null ? Math.ceil(view.remaining / 1000) : prev.seconds,
             }));
         };
@@ -201,6 +207,7 @@ function IoPlayerView() {
                 // La scène affiche une fenêtre, mais la bordure mortelle doit
                 // se tracer sur les limites réelles du terrain.
                 arena.setWorld(view.w, view.h, view.cell, view.cols, view.rows, view.x0, view.y0);
+                arena.updateRelays(view.relays || [], (owner) => view.byId.get(owner)?.c);
 
                 if (view.raw !== lastRawRef.current) {
                     lastRawRef.current = view.raw;
@@ -410,7 +417,7 @@ function IoPlayerView() {
                     <div className="ioa-play-hud-left">
                         <span className="ioa-play-name">{name}</span>
                         <span className="ioa-play-score">{percent}</span>
-                        <span className="ioa-play-unit">cases</span>
+                        <span className="ioa-play-unit">pts</span>
                     </div>
 
                     {hud.seconds != null && (
@@ -444,6 +451,10 @@ function IoPlayerView() {
                                 className={`ioa-play-blip${r.me ? ' ioa-play-blip-me' : ''}`}
                                 style={{ background: r.c, left: `${r.x}%`, top: `${r.y}%` }}
                             />
+                        ))}
+                        {hud.relays?.map((relay) => (
+                            <span key={`${relay.x},${relay.y}`} className={`ioa-relay-blip${relay.mine ? ' is-owned' : ''}`}
+                                style={{ left: `${relay.left}%`, top: `${relay.top}%` }} />
                         ))}
                     </div>
                 )}

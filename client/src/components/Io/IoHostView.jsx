@@ -65,6 +65,7 @@ function IoHostView() {
     const navigate = useNavigate();
     const location = useLocation();
     const arenaRef = useRef(null);    // moteur PixiJS
+    const relaysRef = useRef([]);
 
     const [roomCode, setRoomCode] = useState(null);
     const [state, setState] = useState(null);
@@ -137,16 +138,20 @@ function IoHostView() {
             if (snapshot.state === 'LOBBY') {
                 // Nouvelle manche à venir : on repart d'une carte vierge.
                 gridRef.current = null;
+                relaysRef.current = [];
                 trailsRef.current.clear();
                 prevRef.current.clear();
                 currRef.current.clear();
                 effectsRef.current = [];
                 terrainDirty.current = true;
                 setScores([]);
+                setFeed([]);
             }
         };
 
         const onFrame = (frame) => {
+            const previousRelays = relaysRef.current;
+            relaysRef.current = frame.relays || [];
             const { cols, rows, cell } = frame;
             dimsRef.current = { cols, rows, cell };
 
@@ -245,9 +250,18 @@ function IoHostView() {
             })));
             setRemaining(frame.remaining);
 
-            if (frame.deaths?.length) {
+            const relayEvents = relaysRef.current.flatMap((relay, index) => {
+                const previous = previousRelays[index];
+                if (!previous || !relay.owner || previous.owner === relay.owner) return [];
+                const pilot = frame.players.find((player) => player.i === relay.owner);
+                if (!pilot) return [];
+                effectsRef.current.push({ kind: 'capture', gx: relay.x + 0.5, gy: relay.y + 0.5, color: pilot.c });
+                return [{ id: `${frame.t}-relay-${index}`, text: `◆ ${pilot.n} capte un relais (+${relay.points})` }];
+            });
+            if (frame.deaths?.length || relayEvents.length) {
                 setFeed((old) => [
-                    ...frame.deaths.map((d) => ({
+                    ...relayEvents,
+                    ...(frame.deaths || []).map((d) => ({
                         id: `${d.at}-${d.name}`,
                         text: d.by ? `${d.by} élimine ${d.name}` : `${d.name} s'est raté`,
                     })),
@@ -321,6 +335,7 @@ function IoHostView() {
                 if (!grid || !cols) return;
 
                 arena.setWorld(cols, rows, cell);
+                arena.updateRelays(relaysRef.current, (owner) => colorsRef.current.get(owner));
 
                 if (terrainDirty.current) {
                     arena.updateTerritories(grid, (o) => colorsRef.current.get(o));
@@ -457,6 +472,9 @@ function IoHostView() {
                         <p className="ioa-eyebrow">IO Arena</p>
                         <h1 className="ioa-title">{state.mode?.name}</h1>
                         <p style={{ color: 'var(--ioa-muted)', maxWidth: 620 }}>{state.mode?.rule}</p>
+                        <p style={{ color: 'var(--ioa-muted)', maxWidth: 620 }}>
+                            Sous Les Toiles Noires, un vieux réseau se rallume. Capture ses relais pour prendre l’antenne.
+                        </p>
                     </div>
                     <div className="flex items-center gap-5">
                         <div className="text-right">
@@ -534,7 +552,8 @@ function IoHostView() {
 
                 {playing && scores.length > 0 && (
                     <aside className="ioa-scoreboard ioa-panel">
-                        <p className="ioa-eyebrow">Classement</p>
+                        <p className="ioa-eyebrow">Classement · points</p>
+                        <small className="ioa-relay-legend">◆ Relais · +{relaysRef.current[0]?.points || 0} par relais détenu</small>
                         {scores.slice(0, 8).map((s) => (
                             <div key={s.owner} className="ioa-score-row" style={{ opacity: s.dead ? 0.45 : 1 }}>
                                 {/* Même forme que sur le terrain : c'est elle qui
@@ -555,13 +574,13 @@ function IoHostView() {
 
                 {state.state === 'RESULT' && state.results && (
                     <div className="ioa-panel p-8 flex flex-col gap-3" style={{ position: 'absolute', minWidth: 420 }}>
-                        <p className="ioa-eyebrow">Fin de manche</p>
+                        <p className="ioa-eyebrow">Fin de transmission</p>
                         {state.results.slice(0, 5).map((r, i) => (
                             <div key={r.playerId} className="ioa-score-row">
                                 <span style={{ width: 28, opacity: 0.6 }}>{i + 1}</span>
                                 <ShapeChip shape={r.shape} color={r.color} size={18} />
                                 <span className="flex-1">{r.name}</span>
-                                <span>{r.percent}%</span>
+                                <span>{r.territory ?? r.score} cases · +{r.bonus ?? 0} bonus · <strong>{r.score} pts</strong></span>
                             </div>
                         ))}
                     </div>
