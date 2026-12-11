@@ -6,6 +6,7 @@ import confetti from 'canvas-confetti';
 import { playCountdownSound, playTickSound, playSuccessSound, playFailSound, playWinnerSound } from '../../utils/audio';
 import { renderStroke, renderAction, createSurface, canvasPixelRatio } from './drawEngine';
 import WordMask from './WordMask';
+import { CATEGORY_LABELS, sortCategories } from './categories';
 import './DrawStyles.css';
 
 // ─── Session hôte (persistance + reconnexion, pattern GeoTrackr) ───
@@ -177,7 +178,7 @@ function DrawHostView() {
 
         // Charger les catégories disponibles
         socket.emit('draw-get-categories', {}, (response) => {
-            if (response.categories) setAvailableCategories(response.categories);
+            if (response.categories) setAvailableCategories(sortCategories(response.categories));
         });
 
         // Reconnexion automatique sur coupure réseau / veille (le socket revient).
@@ -649,16 +650,11 @@ function DrawHostView() {
         socket.emit('draw-kick-player', { roomCode, playerId }, () => {});
     };
 
-    const CATEGORY_LABELS = {
-        actions: '🏃 Actions', animals: '🐾 Animaux', celebrities: '⭐ Célébrités',
-        disney: '🏰 Films Disney', expressions: '😄 Expressions', jobs: '💼 Métiers',
-        movies: '🎬 Films', objects_easy: '📦 Objets Facile', objects_medium: '🧩 Objets Moyen',
-        places: '🌍 Lieux', sports: '⚽ Sports',
-    };
 
     const toggleCategory = (key) => {
         setSettings(s => {
-            const current = s.categories.filter(c => c !== 'all');
+            // Thèmes disparus de la base (ex. thèmes retirés) : ignorés
+            const current = s.categories.filter(c => c !== 'all' && (!availableCategories.length || availableCategories.includes(c)));
             if (current.includes(key)) {
                 const next = current.filter(c => c !== key);
                 return { ...s, categories: next.length === 0 ? ['all'] : next };
@@ -715,7 +711,9 @@ function DrawHostView() {
     // Écran TV : tout tient dans la hauteur de l'écran (pas de défilement).
     // Les tailles suivent la hauteur (vh) pour rester lisibles de loin sur une TV 1080p.
     if (gameState === 'LOBBY') {
-        const allThemes = settings.categories.includes('all');
+        // « Tous » aussi quand aucun thème choisi n'existe encore (le serveur tire alors dans tous)
+        const allThemes = settings.categories.includes('all')
+            || (availableCategories.length > 0 && !settings.categories.some(c => availableCategories.includes(c)));
         const totalRounds = players.length * settings.roundsPerPlayer;
         const estMinutes = Math.max(1, Math.ceil(totalRounds * (settings.timePerRound + 12) / 60));
         const canStart = players.length >= 2;

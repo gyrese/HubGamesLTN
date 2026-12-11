@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { socket } from '../../socket';
+import { CATEGORY_LABELS, sortCategories } from './categories';
 import './DrawStyles.css';
 
 /**
@@ -10,12 +11,6 @@ import './DrawStyles.css';
  * Elle ne voit jamais le mot à dessiner, l'animateur peut donc jouer aussi.
  */
 
-const CATEGORY_LABELS = {
-    actions: '🏃 Actions', animals: '🐾 Animaux', celebrities: '⭐ Célébrités',
-    disney: '🏰 Films Disney', expressions: '😄 Expressions', jobs: '💼 Métiers',
-    movies: '🎬 Films', objects_easy: '📦 Objets Facile', objects_medium: '🧩 Objets Moyen',
-    places: '🌍 Lieux', sports: '⚽ Sports',
-};
 
 const TOKEN_KEY = 'draw-remote-token';
 
@@ -85,7 +80,7 @@ function DrawRemoteView() {
         };
         if (socket.connected) join();
         socket.on('connect', join);
-        socket.emit('draw-get-categories', {}, (r) => { if (r?.categories) setCategories(r.categories); });
+        socket.emit('draw-get-categories', {}, (r) => { if (r?.categories) setCategories(sortCategories(r.categories)); });
         return () => socket.off('connect', join);
     }, [roomCode, token, applySnapshot]);
 
@@ -165,7 +160,8 @@ function DrawRemoteView() {
     };
 
     const toggleCategory = (key) => {
-        const current = settings.categories.filter(c => c !== 'all');
+        // Thèmes disparus de la base (ex. thèmes retirés) : ignorés
+        const current = settings.categories.filter(c => c !== 'all' && (!categories.length || categories.includes(c)));
         const next = current.includes(key) ? current.filter(c => c !== key) : [...current, key];
         pushSettings({ categories: next.length ? next : ['all'] });
     };
@@ -226,7 +222,9 @@ function DrawRemoteView() {
         );
     }
 
-    const allThemes = settings.categories.includes('all');
+    // « Tous » aussi quand aucun thème choisi n'existe encore (le serveur tire alors dans tous)
+        const allThemes = settings.categories.includes('all')
+            || (categories.length > 0 && !settings.categories.some(c => categories.includes(c)));
     const canStart = players.length >= 2;
     const remaining = roundTiming ? Math.max(0, Math.ceil((roundTiming.start + roundTiming.duration * 1000 - now) / 1000)) : null;
     const nextIn = nextAt ? Math.max(0, Math.ceil((nextAt - now) / 1000)) : null;

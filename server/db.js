@@ -214,6 +214,14 @@ async function seedFromJSON() {
                         totalWords++;
                     }
                 }
+                // Thèmes retirés du jeu (mots trop plats pour une soirée au bar : « voiture »,
+                // « girafe »…). La synchro n'efface rien d'elle-même, d'où ce nettoyage explicite.
+                const RETIRED_DRAW_CATEGORIES = ['objects_easy', 'objects_medium', 'animals', 'actions', 'places', 'jobs', 'sports'];
+                const retired = await db.run(
+                    `DELETE FROM draw_words WHERE categoryKey IN (${RETIRED_DRAW_CATEGORIES.map(() => '?').join(',')})`,
+                    RETIRED_DRAW_CATEGORIES
+                );
+                if (retired?.changes) console.log(`[DATABASE] Migration : ${retired.changes} mots de thèmes retirés supprimés.`);
                 await db.run(`INSERT OR REPLACE INTO app_meta (key, value) VALUES ('draw_words_seed_hash', ?)`, [hash]);
                 console.log(`[DATABASE] Migration : ${totalWords} mots pictionary synchronisés.`);
             }

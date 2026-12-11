@@ -857,15 +857,17 @@ function DrawPlayerView() {
                                 <img src={avatar} alt="" className="w-full h-full object-cover" />
                             </span>
                         </label>
-                        <div className="dr-scroll max-h-40 overflow-y-auto grid grid-cols-5 gap-2 p-1.5 dr-card-2">
+                        {/* Tailles fixes : avec une grille + aspect-ratio, certains navigateurs mobiles
+                            écrasaient la hauteur des lignes et les avatars se chevauchaient. */}
+                        <div className="dr-scroll dr-avatar-picker dr-card-2">
                             {ALL_AVATARS.slice(0, 30).map((url) => (
                                 <button
                                     key={url}
                                     type="button"
                                     onClick={() => setAvatar(url)}
-                                    className={`aspect-square dr-ava ${avatar === url ? 'active' : ''}`}
+                                    className={`dr-ava dr-avatar-choice ${avatar === url ? 'active' : ''}`}
                                     aria-label="Choisir cet avatar"
-                                    style={{ width: '100%', height: 'auto' }}
+                                    aria-pressed={avatar === url}
                                 >
                                     <img src={url} alt="" className="w-full h-full object-cover" />
                                 </button>

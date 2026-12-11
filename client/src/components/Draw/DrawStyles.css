@@ -798,3 +798,22 @@ body.draw-neon .dr-reveal-word {
     min-width: 0;
 }
 .dr-award-icon { font-size: clamp(22px, 3.4vh, 36px); flex-shrink: 0; }
+
+/* Choix d'avatar (joueur) : cases de taille fixe, retour à la ligne, défilement vertical */
+.dr-avatar-picker {
+    display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start;
+    gap: 8px;
+    padding: 8px;
+    max-height: 196px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+body.draw-neon .dr-avatar-choice {
+    width: 54px; height: 54px;
+    flex: 0 0 54px;
+    padding: 0;
+}
+body.draw-neon .dr-avatar-choice img { display: block; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 360px) {
+    body.draw-neon .dr-avatar-choice { width: 48px; height: 48px; flex-basis: 48px; }
+}
